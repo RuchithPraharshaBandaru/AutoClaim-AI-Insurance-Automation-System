@@ -1,5 +1,10 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import {
+  PieChart, Pie, Cell,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  AreaChart, Area
+} from 'recharts';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -9,6 +14,7 @@ export default function Dashboard() {
   const [filter, setFilter] = useState('');
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [stats, setStats] = useState({ total: 0, approved: 0, rejected: 0, partial: 0, review: 0 });
+  const [analytics, setAnalytics] = useState(null);
 
   useEffect(() => {
     fetchClaims();
@@ -30,6 +36,77 @@ export default function Dashboard() {
         rejected: all.filter(c => c.decision === 'REJECTED').length,
         partial: all.filter(c => c.decision === 'PARTIAL').length,
         review: all.filter(c => c.decision === 'MANUAL_REVIEW').length,
+      });
+
+      // Calculate Analytics
+      const monthlyDataMap = {};
+      const diseaseCountMap = {};
+      const hospitalCountMap = {};
+      const fraudCountMap = {};
+      let totalAmount = 0;
+
+      all.forEach(c => {
+        totalAmount += (c.claimAmount || 0);
+
+        // Month
+        const dateObj = new Date(c.treatmentDate);
+        if (!isNaN(dateObj)) {
+          const month = dateObj.toLocaleDateString('en-IN', { month: 'short' });
+          monthlyDataMap[month] = (monthlyDataMap[month] || 0) + 1;
+        }
+
+        // Disease
+        const diagnosis = c.documents?.prescription?.diagnosis || 'Unknown';
+        if (diagnosis !== 'Unknown') {
+          let norm = diagnosis.toLowerCase().trim();
+          if (norm.includes('fever')) norm = 'Fever';
+          else if (norm.includes('diabet')) norm = 'Diabetes';
+          else if (norm.includes('hyperten') || norm.includes('bp')) norm = 'Hypertension';
+          else if (norm.includes('joint') || norm.includes('arthritis')) norm = 'Arthritis';
+          else if (norm.includes('gastro')) norm = 'Gastroenteritis';
+          else norm = norm.charAt(0).toUpperCase() + norm.slice(1);
+          
+          diseaseCountMap[norm] = (diseaseCountMap[norm] || 0) + 1;
+        }
+
+        // Hospital
+        const hospital = c.hospital || 'Unknown';
+        if (hospital !== 'Unknown') {
+          let hospNorm = hospital.replace(' Clinic', '').replace(' Hospital', '');
+          hospitalCountMap[hospNorm] = (hospitalCountMap[hospNorm] || 0) + 1;
+        }
+
+        // Fraud
+        if (c.flags && c.flags.length > 0) {
+          c.flags.forEach(f => {
+            let fType = 'Other';
+            const flagLow = f.toLowerCase();
+            if (flagLow.includes('overpriced')) fType = 'Overpriced';
+            else if (flagLow.includes('mismatch')) fType = 'Data Mismatch';
+            else if (flagLow.includes('pattern') || flagLow.includes('multiple')) fType = 'Suspicious Pattern';
+            fraudCountMap[fType] = (fraudCountMap[fType] || 0) + 1;
+          });
+        }
+      });
+
+      // Sort chronological months: map to number then sort
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const monthlyData = Object.entries(monthlyDataMap)
+        .sort((a,b) => monthNames.indexOf(a[0]) - monthNames.indexOf(b[0]))
+        .map(([month, count]) => ({ month, count }));
+
+      const topDiseases = Object.entries(diseaseCountMap).sort((a,b) => b[1] - a[1]).slice(0, 3).map(e => e[0]);
+      const hospitalData = Object.entries(hospitalCountMap).sort((a,b) => b[1] - a[1]).slice(0, 4).map(([name, count]) => ({ name, count }));
+      const fraudData = Object.entries(fraudCountMap).map(([name, value]) => ({ name, value }));
+
+      const averageClaim = all.length > 0 ? Math.round(totalAmount / all.length) : 0;
+
+      setAnalytics({
+        monthlyData,
+        topDiseases,
+        hospitalData,
+        fraudData,
+        averageClaim
       });
     } catch (err) {
       console.error('Failed to fetch claims:', err);
@@ -84,6 +161,125 @@ export default function Dashboard() {
           <div className="stat-value" style={{ color: 'var(--status-review)' }}>{stats.review}</div>
         </div>
       </div>
+
+      {/* Analytics Dashboard Grid */}
+      {analytics && stats.total > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+          
+          {/* Claims by Month */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1rem', marginBottom: '1.5rem', color: 'var(--text-primary)' }}>Claims Over Time</h3>
+            <div style={{ height: '220px' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={analytics.monthlyData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--accent-teal)" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="var(--accent-teal)" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
+                    itemStyle={{ color: 'var(--accent-teal)' }}
+                  />
+                  <Area type="monotone" dataKey="count" stroke="var(--accent-teal)" fillOpacity={1} fill="url(#colorCount)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Quick Insights */}
+          <div className="card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Average Claim</div>
+                <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>₹{analytics.averageClaim.toLocaleString()}</div>
+              </div>
+              <div style={{ background: 'var(--bg-tertiary)', padding: '1rem', borderRadius: 'var(--radius-sm)' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Approval Rate</div>
+                <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--status-approved)' }}>
+                  {Math.round((stats.approved / stats.total) * 100)}%
+                </div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                  {Math.round((stats.rejected / stats.total) * 100)}% Rejected &middot; {Math.round((stats.review / stats.total) * 100)}% Manual
+                </div>
+              </div>
+            </div>
+            
+            <div>
+              <h3 style={{ fontSize: '0.9rem', marginBottom: '0.8rem', color: 'var(--text-primary)' }}>Top Diagnoses</h3>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                {analytics.topDiseases.map((d, i) => (
+                  <span key={i} style={{ 
+                    padding: '0.3rem 0.8rem', 
+                    background: 'rgba(20, 184, 166, 0.1)', 
+                    color: 'var(--accent-teal-light)', 
+                    borderRadius: '999px',
+                    fontSize: '0.8rem',
+                    fontWeight: 500
+                  }}>
+                    {d}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Fraud Distribution */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1rem', marginBottom: '1rem', color: 'var(--text-primary)' }}>Fraud Flags Distribution</h3>
+            <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {analytics.fraudData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={analytics.fraudData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {analytics.fraudData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={['#ef4444', '#f59e0b', '#8b5cf6', '#3b82f6'][index % 4]} />
+                      ))}
+                    </Pie>
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: 'none', borderRadius: '8px' }}
+                      itemStyle={{ color: 'white' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No fraud flags detected yet</div>
+              )}
+            </div>
+          </div>
+
+          {/* Hospital Distribution */}
+          <div className="card" style={{ padding: '1.5rem' }}>
+            <h3 style={{ fontSize: '1rem', marginBottom: '1.5rem', color: 'var(--text-primary)' }}>Top Hospitals by Volume</h3>
+            <div style={{ height: '220px' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analytics.hospitalData} layout="vertical" margin={{ top: 0, right: 0, left: 30, bottom: 0 }}>
+                  <XAxis type="number" hide />
+                  <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
+                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                  />
+                  <Bar dataKey="count" fill="var(--accent-teal)" radius={[0, 4, 4, 0]} barSize={20} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="filter-bar">
