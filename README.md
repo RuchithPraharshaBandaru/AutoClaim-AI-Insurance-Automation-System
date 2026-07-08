@@ -17,9 +17,13 @@ AutoClaim AI acts as a digital "first-pass" claims adjuster. By combining a dete
 - **AI Fraud & Anomaly Detection**
   The LLM cross-references the prescribed medications against the stated diagnosis. If a patient claims Rs.5,000 for "Vitamin C" under a "Viral Fever" diagnosis, the AI automatically flags it as a billing anomaly for MANUAL_REVIEW.
 - **RAG-Powered Policy Chatbot**
-  A persistent, floating chat widget that uses Retrieval-Augmented Generation to let users ask natural-language questions about their exact coverage limits, waiting periods, and exclusions based on the raw policy JSON.
+  A persistent, floating chat widget that uses Retrieval-Augmented Generation to let users ask natural-language questions about their exact coverage limits, waiting periods, and exclusions. The chatbot is also aware of the user's latest claim result and can explain *why* their claim was rejected or flagged.
 - **Explainable AI Confidence Scores**
   The system doesn't just output a decision; it provides a human-readable "Confidence Reasoning" paragraph explaining exactly why the AI made that decision, building trust for human auditors.
+- **Comprehensive Dashboard Analytics**
+  A highly visual dashboard using Recharts that aggregates all processed claims to show monthly volume trends, real-time approval rates, fraud flag distributions, top diagnosed diseases, and hospital submission volumes.
+- **Recruiter-Friendly Demo Flow**
+  The claim submission page features a clean entry mode selection (Upload vs Manual) and a built-in "Demo Bills" section, allowing users to test the AI extraction and adjudication pipeline instantly without needing to provide their own medical documents.
 
 ## Technology Stack
 
@@ -100,7 +104,7 @@ npm run dev
 
 | Page | URL | Description |
 |------|-----|-------------|
-| Submit Claim | `/` | Submit new claims via form or run test cases |
-| Dashboard | `/dashboard` | View all claims with status filters and expandable details |
+| Submit Claim | `/` | Submit new claims via file upload or manual entry, and try pre-loaded demo bills |
+| Dashboard | `/dashboard` | View aggregated analytics charts and track all submitted claims |
 | Policy | `/policy` | Browse coverage limits, exclusions, and waiting periods |
 

@@ -33,9 +33,10 @@ graph TD
     subgraph Frontend ["React Frontend (Vite)"]
         UI[Web UI]
         State[React State]
-        DocUpload[Document Uploader]
+        DocUpload[Document Uploader & Demo Flows]
         Form[Claim Form]
-        Chatbot[Policy Chatbot]
+        Chatbot[Context-Aware Policy Chatbot]
+        Analytics[Recharts Analytics Engine]
     end
     
     %% Backend Components
@@ -79,8 +80,8 @@ graph TD
 
     %% Flow - Chatbot
     User -->|Asks Questions| Chatbot
-    Chatbot -->|Message Payload| Router
-    Router -->|RAG Context| LLM
+    Chatbot -->|Message + Latest Claim Context| Router
+    Router -->|RAG Context & Claim Context| LLM
 ```
 
 ---
@@ -165,10 +166,15 @@ Executes the engine against one of the pre-configured mock scenarios.
 - **Path Param**: `caseId` (e.g., TC001)
 - **Response**: Comparison between `expectedResult` and `actualResult`.
 
-### 4. Get Policy Rules (`GET /policy/rules`)
+### 4. Policy Chatbot (`POST /policy/chat`)
+Engages in a natural-language conversation about policy details, powered by Gemini RAG.
+- **Payload**: JSON object containing `messages` array and an optional `claimContext` object (the result of the user's latest claim submission).
+- **Response**: The AI's markdown-formatted reply, contextually aware of why a claim was rejected or flagged if `claimContext` is provided.
+
+### 5. Get Policy Rules (`GET /policy/rules`)
 Fetches the current policy rules and limits for display on the frontend.
 
-### 5. Get Test Cases (`GET /test-cases`)
+### 6. Get Test Cases (`GET /test-cases`)
 Returns the list of 10 test cases to populate the frontend dashboard.
 
 ---
