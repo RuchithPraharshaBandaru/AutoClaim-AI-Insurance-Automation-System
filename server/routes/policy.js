@@ -44,7 +44,7 @@ router.get('/exclusions', (req, res) => {
  */
 router.post('/chat', async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message, history, claimContext } = req.body;
 
     if (!message || !message.trim()) {
       return res.status(400).json({ success: false, error: 'Message is required' });
@@ -57,7 +57,7 @@ router.post('/chat', async (req, res) => {
       });
     }
 
-    const response = await llmService.chatWithPolicy(message, policyTerms, history || []);
+    const response = await llmService.chatWithPolicy(message, policyTerms, history || [], claimContext || null);
 
     res.json({
       success: true,

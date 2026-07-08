@@ -267,6 +267,8 @@ router.post('/', upload.array('files', 5), async (req, res) => {
       if (fraudAnalysis.riskScore >= 0.7 && decision.decision !== 'REJECTED' && hasSevereFraud) {
         decision.decision = 'MANUAL_REVIEW';
         decision.notes += ' Escalated due to AI-detected anomalies.';
+        decision.nextSteps = 'Your claim has been flagged for manual review. A claims specialist will review the flagged items and contact you within 2-3 business days.';
+        decision.approvedAmount = 0;
       }
     }
 

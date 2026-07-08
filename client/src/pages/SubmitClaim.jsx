@@ -6,7 +6,7 @@ import DocumentUpload from '../components/DocumentUpload';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-export default function SubmitClaim() {
+export default function SubmitClaim({ onClaimResult }) {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const resultRef = useRef(null);
@@ -72,6 +72,7 @@ export default function SubmitClaim() {
     try {
       const response = await axios.post(`${API}/claims`, claimData);
       setResult(response.data.claim);
+      if (onClaimResult) onClaimResult(response.data.claim);
     } catch (err) {
       setError(err.response?.data?.error || err.message || 'Failed to submit claim');
     } finally {

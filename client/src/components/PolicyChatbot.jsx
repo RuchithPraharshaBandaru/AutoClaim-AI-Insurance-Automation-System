@@ -3,7 +3,7 @@ import axios from 'axios';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-export default function PolicyChatbot() {
+export default function PolicyChatbot({ claimContext }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
@@ -41,6 +41,7 @@ export default function PolicyChatbot() {
       const res = await axios.post(`${API}/policy/chat`, {
         message: userMessage,
         history,
+        claimContext: claimContext || null,
       });
 
       setMessages(prev => [...prev, {

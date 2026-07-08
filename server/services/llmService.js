@@ -323,7 +323,7 @@ Keep it concise and professional.`;
   /**
    * RAG-powered Policy Assistant — answers user questions using policy context.
    */
-  async chatWithPolicy(userMessage, policyTerms, conversationHistory = []) {
+  async chatWithPolicy(userMessage, policyTerms, conversationHistory = [], claimContext = null) {
     this._initialize();
     if (!this.model) {
       return { reply: 'AI assistant is not configured. Please set GEMINI_API_KEY in .env to enable the policy chatbot.' };
@@ -336,14 +336,20 @@ Keep it concise and professional.`;
         ? '\n\nPrevious conversation:\n' + conversationHistory.map(m => `${m.role}: ${m.content}`).join('\n')
         : '';
 
+      const claimContextBlock = claimContext
+        ? `\n\nUSER'S LATEST CLAIM RESULT:\nDecision: ${claimContext.decision}\nApproved Amount: ₹${claimContext.approvedAmount || 0}\nClaimed Amount: ₹${claimContext.claimAmount || 'N/A'}\nRejection Reasons: ${(claimContext.rejectionReasons || []).join(', ') || 'None'}\nNotes: ${claimContext.notes || 'None'}\nNext Steps: ${claimContext.nextSteps || 'None'}\nFlags: ${(claimContext.flags || []).join(', ') || 'None'}\nConfidence Score: ${claimContext.confidenceScore || 'N/A'}\nAI Analysis: ${claimContext.llmAnalysis || 'None'}\nConfidence Reasoning: ${claimContext.confidenceReasoning || 'None'}`
+        : '';
+
       const prompt = `You are a friendly and helpful insurance policy assistant for "AutoClaim Health Advantage" health plan. 
 Answer the user's question ONLY based on the policy document provided below. 
+If the user asks about their claim result, use the LATEST CLAIM RESULT section to explain what happened and why.
 If the answer is not in the policy document, say so honestly.
 Be concise but helpful. Use bullet points where appropriate.
 When mentioning amounts, use the ₹ symbol.
 
 POLICY DOCUMENT:
 ${policyContext}
+${claimContextBlock}
 ${historyContext}
 
 USER QUESTION: ${userMessage}
