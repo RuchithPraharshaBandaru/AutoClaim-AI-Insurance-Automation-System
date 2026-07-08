@@ -24,6 +24,7 @@ export default function SubmitClaim({ onClaimResult }) {
   const [extractionMessage, setExtractionMessage] = useState('');
   const [extractionWarnings, setExtractionWarnings] = useState([]);
   const [entryMode, setEntryMode] = useState(null);
+  const [expandedBill, setExpandedBill] = useState(null);
 
 
 
@@ -126,6 +127,84 @@ export default function SubmitClaim({ onClaimResult }) {
             >
               ✍️ Fill Manually
             </button>
+          </div>
+
+          {/* Demo Bills Section */}
+          <div style={{ marginTop: '2.5rem', width: '100%', maxWidth: '800px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.3rem' }}>
+                No documents? Try a demo bill
+              </h3>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Click a bill to preview it, then hit "Try This" to run the AI adjudication engine on it.
+              </p>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
+              {[
+                { src: '/demo-bills/bill-1.jpeg', label: 'Diabetes Consultation', hospital: 'Gujarat Endocrine Clinic', amount: '3,000' },
+                { src: '/demo-bills/bill-2.jpeg', label: 'Ayurvedic Treatment', hospital: 'Kerala Ayurvedic Healing', amount: '4,000' },
+                { src: '/demo-bills/bill-3.jpeg', label: 'Gastro Emergency', hospital: 'Delhi Gastro Clinic', amount: '7,500' },
+              ].map((bill, i) => (
+                <div key={i} style={{
+                  background: 'var(--bg-secondary)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-sm)',
+                  overflow: 'hidden',
+                  transition: 'border-color 0.2s, box-shadow 0.2s',
+                }}>
+                  {/* Thumbnail / Expanded Preview */}
+                  <div 
+                    onClick={() => setExpandedBill(expandedBill === i ? null : i)}
+                    style={{ 
+                      cursor: 'pointer', 
+                      position: 'relative',
+                      maxHeight: expandedBill === i ? '600px' : '140px',
+                      overflow: 'hidden',
+                      transition: 'max-height 0.4s ease',
+                    }}
+                  >
+                    <img 
+                      src={bill.src} 
+                      alt={bill.label}
+                      style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top' }}
+                    />
+                    {expandedBill !== i && (
+                      <div style={{
+                        position: 'absolute',
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: '40px',
+                        background: 'linear-gradient(transparent, var(--bg-secondary))',
+                      }} />
+                    )}
+                  </div>
+
+                  {/* Info + Try Button */}
+                  <div style={{ padding: '0.75rem' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
+                      {bill.label}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.6rem' }}>
+                      {bill.hospital} &middot; Rs.{bill.amount}
+                    </div>
+                    <button
+                      className="btn btn-primary btn-sm"
+                      style={{ width: '100%', fontSize: '0.78rem', padding: '0.45rem' }}
+                      onClick={async () => {
+                        const res = await fetch(bill.src);
+                        const blob = await res.blob();
+                        const file = new File([blob], `demo-bill-${i + 1}.jpeg`, { type: 'image/jpeg' });
+                        setEntryMode('upload');
+                        setFiles([file]);
+                      }}
+                    >
+                      Try This
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
