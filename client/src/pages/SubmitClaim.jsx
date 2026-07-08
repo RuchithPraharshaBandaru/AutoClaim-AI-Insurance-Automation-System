@@ -23,6 +23,7 @@ export default function SubmitClaim() {
   const [prefillData, setPrefillData] = useState(null);
   const [extractionMessage, setExtractionMessage] = useState('');
   const [extractionWarnings, setExtractionWarnings] = useState([]);
+  const [entryMode, setEntryMode] = useState(null);
 
 
 
@@ -106,98 +107,141 @@ export default function SubmitClaim() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: result ? '1fr 1fr' : '1fr', gap: '1.5rem' }}>
-        {/* Claim Form */}
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title">Claim Details</span>
-            {prefillData && (
-              <span style={{
-                fontSize: '0.72rem',
-                color: 'var(--accent-teal)',
-                background: 'rgba(20,184,166,0.1)',
-                padding: '0.2rem 0.6rem',
-                borderRadius: '999px',
-                fontWeight: 600,
-              }}>
-                AI Auto-filled
-              </span>
-            )}
+      {!entryMode && (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem', marginTop: '3rem' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>How would you like to submit your claim?</h2>
+          <div style={{ display: 'flex', gap: '1.5rem' }}>
+            <button 
+              className="btn btn-primary" 
+              style={{ padding: '1rem 2rem', fontSize: '1rem' }}
+              onClick={() => setEntryMode('upload')}
+            >
+              📄 Upload Document (AI Auto-fill)
+            </button>
+            <button 
+              className="btn btn-secondary" 
+              style={{ padding: '1rem 2rem', fontSize: '1rem' }}
+              onClick={() => setEntryMode('manual')}
+            >
+              ✍️ Fill Manually
+            </button>
           </div>
-
-          {/* Document Upload with extraction */}
-          <div style={{ marginBottom: '1.5rem' }}>
-            <div className="section-title">Upload Documents — AI will auto-fill the form</div>
-            <DocumentUpload files={files} setFiles={setFiles} />
-
-            {/* Extraction Loading State */}
-            {extracting && (
-              <div style={{
-                marginTop: '1rem',
-                padding: '1.25rem',
-                background: 'rgba(20, 184, 166, 0.06)',
-                border: '1px solid rgba(20, 184, 166, 0.2)',
-                borderRadius: 'var(--radius-sm)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-              }}>
-                <div className="spinner" style={{ width: 24, height: 24, flexShrink: 0 }}></div>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--accent-teal)' }}>
-                    Extracting details...
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Extraction Success Message */}
-            {extractionMessage && !extracting && (
-              <div style={{
-                marginTop: '1rem',
-                padding: '0.75rem 1rem',
-                background: 'rgba(16, 185, 129, 0.08)',
-                border: '1px solid rgba(16, 185, 129, 0.2)',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '0.82rem',
-                color: 'var(--status-approved)',
-              }}>
-                ✅ {extractionMessage}
-                <span style={{ display: 'block', marginTop: '0.3rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  Fields highlighted in teal were auto-filled. Review and correct if needed.
-                </span>
-              </div>
-            )}
-
-            {/* Extraction Warnings */}
-            {extractionWarnings.length > 0 && (
-              <div style={{
-                marginTop: '0.5rem',
-                padding: '0.6rem 0.9rem',
-                background: 'rgba(245, 158, 11, 0.08)',
-                border: '1px solid rgba(245, 158, 11, 0.2)',
-                borderRadius: 'var(--radius-sm)',
-                fontSize: '0.78rem',
-                color: 'var(--status-partial)',
-              }}>
-                ⚠️ Warnings:
-                {extractionWarnings.map((w, i) => (
-                  <div key={i} style={{ marginTop: '0.15rem', marginLeft: '1rem' }}>• {w}</div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <ClaimForm onSubmit={handleSubmit} loading={loading} prefillData={prefillData} />
         </div>
+      )}
 
-        {/* Result */}
-        {result && (
-          <div className="fade-in" ref={resultRef} style={{ scrollMarginTop: '100px' }}>
-            <ClaimResult result={result} />
+      {entryMode && (
+        <div style={{ display: 'grid', gridTemplateColumns: result ? '1fr 1fr' : '1fr', gap: '1.5rem' }}>
+          {/* Claim Form */}
+          <div className="card">
+            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <span className="card-title">Claim Details</span>
+                {prefillData && (
+                  <span style={{
+                    fontSize: '0.72rem',
+                    color: 'var(--accent-teal)',
+                    background: 'rgba(20,184,166,0.1)',
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: '999px',
+                    fontWeight: 600,
+                    marginLeft: '0.5rem'
+                  }}>
+                    AI Auto-filled
+                  </span>
+                )}
+              </div>
+              <button 
+                className="btn btn-sm btn-secondary" 
+                onClick={() => {
+                  setEntryMode(null);
+                  setFiles([]);
+                  setPrefillData(null);
+                  setResult(null);
+                  setError('');
+                }}
+              >
+                ← Change Mode
+              </button>
+            </div>
+
+            {/* Document Upload with extraction */}
+            {entryMode === 'upload' && (
+              <div style={{ marginBottom: '1.5rem' }}>
+                <div className="section-title">Upload Documents — AI will auto-fill the form</div>
+                <DocumentUpload files={files} setFiles={setFiles} />
+
+                {/* Extraction Loading State */}
+                {extracting && (
+                  <div style={{
+                    marginTop: '1rem',
+                    padding: '1.25rem',
+                    background: 'rgba(20, 184, 166, 0.06)',
+                    border: '1px solid rgba(20, 184, 166, 0.2)',
+                    borderRadius: 'var(--radius-sm)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '1rem',
+                  }}>
+                    <div className="spinner" style={{ width: 24, height: 24, flexShrink: 0 }}></div>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--accent-teal)' }}>
+                        Extracting details...
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Extraction Success Message */}
+                {extractionMessage && !extracting && (
+                  <div style={{
+                    marginTop: '1rem',
+                    padding: '0.75rem 1rem',
+                    background: 'rgba(16, 185, 129, 0.08)',
+                    border: '1px solid rgba(16, 185, 129, 0.2)',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.82rem',
+                    color: 'var(--status-approved)',
+                  }}>
+                    ✅ {extractionMessage}
+                    <span style={{ display: 'block', marginTop: '0.3rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      Fields highlighted in teal were auto-filled. Review and correct if needed.
+                    </span>
+                  </div>
+                )}
+
+                {/* Extraction Warnings */}
+                {extractionWarnings.length > 0 && (
+                  <div style={{
+                    marginTop: '0.5rem',
+                    padding: '0.6rem 0.9rem',
+                    background: 'rgba(245, 158, 11, 0.08)',
+                    border: '1px solid rgba(245, 158, 11, 0.2)',
+                    borderRadius: 'var(--radius-sm)',
+                    fontSize: '0.78rem',
+                    color: 'var(--status-partial)',
+                  }}>
+                    ⚠️ Warnings:
+                    {extractionWarnings.map((w, i) => (
+                      <div key={i} style={{ marginTop: '0.15rem', marginLeft: '1rem' }}>• {w}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(entryMode === 'manual' || (entryMode === 'upload' && (files.length > 0 || prefillData))) && (
+              <ClaimForm onSubmit={handleSubmit} loading={loading} prefillData={prefillData} />
+            )}
           </div>
-        )}
-      </div>
+
+          {/* Result */}
+          {result && (
+            <div className="fade-in" ref={resultRef} style={{ scrollMarginTop: '100px' }}>
+              <ClaimResult result={result} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Loading Overlay */}
       {loading && (
