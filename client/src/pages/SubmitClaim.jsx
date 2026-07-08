@@ -152,32 +152,46 @@ export default function SubmitClaim({ onClaimResult }) {
                   overflow: 'hidden',
                   transition: 'border-color 0.2s, box-shadow 0.2s',
                 }}>
-                  {/* Thumbnail / Expanded Preview */}
+                  {/* Thumbnail */}
                   <div 
-                    onClick={() => setExpandedBill(expandedBill === i ? null : i)}
+                    onClick={() => setExpandedBill(i)}
                     style={{ 
                       cursor: 'pointer', 
                       position: 'relative',
-                      maxHeight: expandedBill === i ? '600px' : '140px',
+                      height: '140px',
                       overflow: 'hidden',
-                      transition: 'max-height 0.4s ease',
                     }}
                   >
                     <img 
                       src={bill.src} 
                       alt={bill.label}
-                      style={{ width: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top' }}
+                      style={{ width: '100%', height: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top' }}
                     />
-                    {expandedBill !== i && (
-                      <div style={{
-                        position: 'absolute',
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        height: '40px',
-                        background: 'linear-gradient(transparent, var(--bg-secondary))',
-                      }} />
-                    )}
+                    <div style={{
+                      position: 'absolute',
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      height: '40px',
+                      background: 'linear-gradient(transparent, var(--bg-secondary))',
+                    }} />
+                    <div style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      background: 'rgba(0,0,0,0.5)',
+                      color: 'white',
+                      padding: '0.3rem 0.7rem',
+                      borderRadius: '999px',
+                      fontSize: '0.7rem',
+                      fontWeight: 600,
+                      opacity: 0,
+                      transition: 'opacity 0.2s',
+                      pointerEvents: 'none',
+                    }} className="preview-hint">
+                      Click to preview
+                    </div>
                   </div>
 
                   {/* Info + Try Button */}
@@ -206,6 +220,60 @@ export default function SubmitClaim({ onClaimResult }) {
               ))}
             </div>
           </div>
+
+          {/* Fullscreen Lightbox Modal */}
+          {expandedBill !== null && (
+            <div 
+              onClick={() => setExpandedBill(null)}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(0, 0, 0, 0.85)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 2000,
+                backdropFilter: 'blur(8px)',
+                cursor: 'pointer',
+                animation: 'fadeIn 0.2s ease',
+              }}
+            >
+              <button
+                onClick={(e) => { e.stopPropagation(); setExpandedBill(null); }}
+                style={{
+                  position: 'absolute',
+                  top: '1.5rem',
+                  right: '1.5rem',
+                  background: 'rgba(255,255,255,0.15)',
+                  border: 'none',
+                  color: 'white',
+                  fontSize: '1.5rem',
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '50%',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'background 0.2s',
+                }}
+              >
+                ✕
+              </button>
+              <img
+                src={['/demo-bills/bill-1.jpeg', '/demo-bills/bill-2.jpeg', '/demo-bills/bill-3.jpeg'][expandedBill]}
+                alt="Bill preview"
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  maxWidth: '90vw',
+                  maxHeight: '90vh',
+                  borderRadius: 'var(--radius-lg)',
+                  boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+                  cursor: 'default',
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
 
