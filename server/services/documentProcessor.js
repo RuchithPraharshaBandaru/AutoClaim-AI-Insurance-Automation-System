@@ -10,7 +10,7 @@ class DocumentProcessor {
   /**
    * Process uploaded files — extract data using LLM if available.
    */
-  async processUploadedFiles(files) {
+  async processUploadedFiles(files, context = {}) {
     const results = [];
 
     for (const file of files) {
@@ -18,7 +18,7 @@ class DocumentProcessor {
         const fileBuffer = fs.readFileSync(file.path);
         
         if (llmService.isAvailable()) {
-          const extracted = await llmService.extractFromDocument(fileBuffer, file.mimetype);
+          const extracted = await llmService.extractFromDocument(fileBuffer, file.mimetype, context);
           results.push({
             filename: file.originalname,
             mimetype: file.mimetype,
@@ -60,7 +60,10 @@ class DocumentProcessor {
       hospital: rawData.hospital || '',
       cashlessRequest: rawData.cashlessRequest === true || rawData.cashlessRequest === 'true',
       previousClaimsSameDay: parseInt(rawData.previousClaimsSameDay) || 0,
+      isLegible: rawData.isLegible !== false,
+      promptInjectionDetected: !!rawData.promptInjectionDetected,
       documents: {
+        isFacilityRegistered: rawData.isFacilityRegistered ?? rawData.documents?.isFacilityRegistered ?? null,
         prescription: {
           doctorName: rawData.doctorName || rawData.documents?.prescription?.doctorName || '',
           doctorReg: rawData.doctorReg || rawData.documents?.prescription?.doctorReg || '',

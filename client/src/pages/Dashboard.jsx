@@ -15,6 +15,46 @@ export default function Dashboard() {
   const [selectedClaim, setSelectedClaim] = useState(null);
   const [stats, setStats] = useState({ total: 0, approved: 0, rejected: 0, partial: 0, review: 0 });
   const [analytics, setAnalytics] = useState(null);
+  const [reviewerName, setReviewerName] = useState('Claims Specialist');
+  const [agentLoadingId, setAgentLoadingId] = useState(null);
+  const [humanLoadingId, setHumanLoadingId] = useState(null);
+
+  const handleRunAgentReview = async (claimId) => {
+    setAgentLoadingId(claimId);
+    try {
+      const res = await axios.post(`${API}/claims/${claimId}/agent-review`);
+      if (res.data.claim) {
+        setSelectedClaim(res.data.claim);
+        fetchClaims();
+      }
+    } catch (err) {
+      alert(`Agent review failed: ${err.response?.data?.error || err.message}`);
+    } finally {
+      setAgentLoadingId(null);
+    }
+  };
+
+  const handleHumanDecision = async (claimId, decision) => {
+    if (!reviewerName.trim()) {
+      alert('Please enter your reviewer name.');
+      return;
+    }
+    setHumanLoadingId(claimId);
+    try {
+      const res = await axios.post(`${API}/claims/${claimId}/human-review`, {
+        decision,
+        reviewedBy: reviewerName.trim(),
+      });
+      if (res.data.claim) {
+        setSelectedClaim(res.data.claim);
+        fetchClaims();
+      }
+    } catch (err) {
+      alert(`Human review failed: ${err.response?.data?.error || err.message}`);
+    } finally {
+      setHumanLoadingId(null);
+    }
+  };
 
   useEffect(() => {
     fetchClaims();
@@ -386,6 +426,111 @@ export default function Dashboard() {
                     <div className="result-notes" style={{ marginTop: '0.5rem', background: 'rgba(20,184,166,0.05)', borderLeft: '3px solid var(--accent-teal)' }}>
                       <strong style={{ color: 'var(--accent-teal)' }}>Next Steps: </strong>
                       {claim.nextSteps}
+                    </div>
+                  )}
+
+                  {/* Observability: Per-claim LLM Calls */}
+                  {claim.llmMetrics && claim.llmMetrics.length > 0 && (
+                    <div style={{ marginTop: '0.9rem', padding: '0.75rem', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-sm)' }}>
+                      <div className="result-section-title" style={{ marginBottom: '0.4rem' }}>
+                        LLM Observability Trace {claim.traceId ? `(${claim.traceId})` : ''}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {claim.llmMetrics.map((m, idx) => (
+                          <span key={idx} style={{ fontSize: '0.74rem', padding: '0.25rem 0.55rem', background: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '6px', color: 'var(--text-secondary)' }}>
+                            <strong>{m.operation}</strong> · {m.model} · {m.totalTokens || 0} tok · {m.latencyMs || 0}ms
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* LangGraph Claims Review Agent & Human-in-the-Loop */}
+                  {(claim.decision === 'MANUAL_REVIEW' || claim.agentReview || claim.humanReview?.decision) && (
+                    <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(139, 92, 246, 0.06)', border: '1px solid rgba(139, 92, 246, 0.25)', borderRadius: 'var(--radius-sm)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                        <strong style={{ color: 'var(--status-review)', fontSize: '0.9rem' }}>
+                          LangGraph Claims Review Agent
+                        </strong>
+                        {claim.decision === 'MANUAL_REVIEW' && (
+                          <button
+                            className="btn btn-sm btn-secondary"
+                            disabled={agentLoadingId === claim.claimId}
+                            onClick={() => handleRunAgentReview(claim.claimId)}
+                          >
+                            {agentLoadingId === claim.claimId ? 'Investigating...' : claim.agentReview ? 'Re-run Agent' : 'Run AI Review Agent'}
+                          </button>
+                        )}
+                      </div>
+
+                      {claim.agentReview && (
+                        <div style={{ fontSize: '0.82rem', marginBottom: '0.9rem' }}>
+                          <div style={{ marginBottom: '0.4rem' }}>
+                            <strong>Recommendation: </strong>
+                            <span className={`status-badge ${claim.agentReview.recommendation === 'APPROVE' ? 'approved' : 'rejected'}`}>
+                              {claim.agentReview.recommendation} ({Math.round((claim.agentReview.confidence || 0) * 100)}%)
+                            </span>
+                            <span style={{ marginLeft: '0.6rem', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                              Tool calls: {claim.agentReview.toolCallsCount}/{claim.agentReview.maxToolCalls}
+                            </span>
+                          </div>
+                          {claim.agentReview.summary && (
+                            <div style={{ color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>{claim.agentReview.summary}</div>
+                          )}
+                          {claim.agentReview.reasons?.length > 0 && (
+                            <ul style={{ margin: '0.3rem 0 0.5rem 1.2rem', color: 'var(--text-secondary)' }}>
+                              {claim.agentReview.reasons.map((r, i) => <li key={i}>{r}</li>)}
+                            </ul>
+                          )}
+                          {claim.agentReview.evidence?.length > 0 && (
+                            <details style={{ marginTop: '0.4rem' }}>
+                              <summary style={{ cursor: 'pointer', color: 'var(--accent-teal)', fontSize: '0.78rem' }}>
+                                View Gathered Tool Evidence ({claim.agentReview.evidence.length})
+                              </summary>
+                              <pre style={{ marginTop: '0.4rem', padding: '0.6rem', background: 'var(--bg-primary)', borderRadius: '6px', fontSize: '0.72rem', overflowX: 'auto', color: 'var(--text-secondary)' }}>
+                                {JSON.stringify(claim.agentReview.evidence, null, 2)}
+                              </pre>
+                            </details>
+                          )}
+                        </div>
+                      )}
+
+                      {claim.humanReview?.decision ? (
+                        <div style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-tertiary)', borderRadius: '6px', fontSize: '0.82rem' }}>
+                          <strong>Final Human Decision: </strong>
+                          <span className={`status-badge ${claim.humanReview.decision === 'APPROVED' ? 'approved' : 'rejected'}`}>
+                            {claim.humanReview.decision}
+                          </span>
+                          <span style={{ marginLeft: '0.5rem', color: 'var(--text-muted)' }}>
+                            by {claim.humanReview.reviewedBy} on {formatDate(claim.humanReview.reviewedAt)}
+                          </span>
+                        </div>
+                      ) : claim.decision === 'MANUAL_REVIEW' && (
+                        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color)' }}>
+                          <input
+                            className="form-input"
+                            style={{ width: '180px', padding: '0.4rem 0.6rem', fontSize: '0.8rem' }}
+                            placeholder="Reviewer name"
+                            value={reviewerName}
+                            onChange={(e) => setReviewerName(e.target.value)}
+                          />
+                          <button
+                            className="btn btn-sm btn-primary"
+                            disabled={humanLoadingId === claim.claimId}
+                            onClick={() => handleHumanDecision(claim.claimId, 'APPROVED')}
+                          >
+                            ✓ Approve
+                          </button>
+                          <button
+                            className="btn btn-sm"
+                            style={{ background: 'var(--status-rejected)', color: 'white', border: 'none' }}
+                            disabled={humanLoadingId === claim.claimId}
+                            onClick={() => handleHumanDecision(claim.claimId, 'REJECTED')}
+                          >
+                            ✕ Reject
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

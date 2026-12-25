@@ -28,9 +28,30 @@ class AdjudicationEngine {
       cashlessApproved: false,
     };
 
-    // Step 0: Fraud detection (safety first per priority rules)
+    // Step 0: Fraud & guardrail detection (safety first per priority rules)
     this._checkFraud(claimData, result);
     if (result.decision === 'MANUAL_REVIEW') return result;
+
+    // Guardrail: illegible documents or prompt injection cannot be auto-approved
+    if (claimData.isLegible === false) {
+      result.decision = 'MANUAL_REVIEW';
+      result.flags.push('Illegible document detected — human verification required');
+      result.confidenceScore = 0.45;
+      result.notes = 'Document is too blurry or illegible for automated approval.';
+      result.approvedAmount = 0;
+      this._generateNextSteps(result);
+      return result;
+    }
+
+    if (claimData.promptInjectionDetected) {
+      result.decision = 'MANUAL_REVIEW';
+      result.flags.push('PROMPT_INJECTION_DETECTED');
+      result.confidenceScore = 0.3;
+      result.notes = 'Embedded instruction / prompt injection detected in document. Escalated for manual review.';
+      result.approvedAmount = 0;
+      this._generateNextSteps(result);
+      return result;
+    }
 
     // Step 1: Basic eligibility check
     this._checkEligibility(claimData, result);
@@ -45,7 +66,7 @@ class AdjudicationEngine {
     if (result.decision === 'REJECTED') return result;
 
     // Step 4: Limit validation & amount calculation
-    this._checkLimits(claimData, result);
+    this._checkLimits(claimData, result, llmAnalysis);
     if (result.decision === 'REJECTED') return result;
 
     // Step 5: Network hospital processing
@@ -79,6 +100,13 @@ class AdjudicationEngine {
     // High-value claim
     if (claimData.claimAmount > 25000) {
       flags.push('High-value claim exceeding ₹25,000');
+    }
+
+    // Overpriced consultation fee (> 1.5x the ₹2,000 consultation sub-limit)
+    const bill = claimData.documents?.bill || {};
+    const consultFee = bill.consultation_fee || bill.consultationFee || claimData.consultationFee || 0;
+    if (consultFee > 3000) {
+      flags.push(`Suspiciously high consultation fee (₹${consultFee})`);
     }
 
     if (flags.length > 0) {
@@ -319,14 +347,17 @@ class AdjudicationEngine {
       return;
     }
 
-    // Check alternative medicine coverage
+    // Check alternative medicine coverage across diagnosis, treatment, procedures, and bill keys
     const altMedKeywords = ['ayurved', 'homeopath', 'unani', 'panchakarma', 'acupuncture', 'yoga', 'naturopath'];
-    const isAltMed = altMedKeywords.some(k => treatment.includes(k) || diagnosis.includes(k));
+    const billText = Object.keys(bill).map(k => k.toLowerCase().replace(/_/g, ' ')).join(' ');
+    const procText = procedures.join(' ');
+    const combinedAltText = `${treatment} ${diagnosis} ${procText} ${billText}`;
+    const isAltMed = altMedKeywords.some(k => combinedAltText.includes(k));
     
     if (isAltMed) {
       // Policy strictly allows ONLY Ayurveda, Homeopathy, and Unani
       const allowedAltMed = ['ayurved', 'homeopath', 'unani', 'panchakarma']; // Panchakarma is ayurveda
-      const isAllowed = allowedAltMed.some(k => treatment.includes(k) || diagnosis.includes(k));
+      const isAllowed = allowedAltMed.some(k => combinedAltText.includes(k));
       if (!isAllowed) {
         result.decision = 'REJECTED';
         result.rejectionReasons.push('SERVICE_NOT_COVERED');
@@ -425,7 +456,7 @@ class AdjudicationEngine {
 
   // ───────────────── Step 4: Limit Validation ─────────────────
 
-  _checkLimits(claimData, result) {
+  _checkLimits(claimData, result, llmAnalysis = null) {
     if (result.decision === 'REJECTED') return;
 
     // For PARTIAL approvals, check the approved amount against per-claim limit
@@ -592,6 +623,16 @@ class AdjudicationEngine {
 
   _assessMedicalNecessity(claimData, llmAnalysis, result) {
     if (result.decision === 'REJECTED' || result.decision === 'MANUAL_REVIEW') return;
+
+    // Guardrail: if LLM output failed schema validation twice, escalate to MANUAL_REVIEW
+    if (llmAnalysis && llmAnalysis.escalateToManualReview) {
+      result.decision = 'MANUAL_REVIEW';
+      result.flags.push('LLM_SCHEMA_VALIDATION_FAILED');
+      result.notes = llmAnalysis.reasoning || 'AI output failed validation; escalated to manual review.';
+      result.approvedAmount = 0;
+      result.confidenceScore = 0.4;
+      return;
+    }
 
     // If LLM says treatment is not necessary
     if (llmAnalysis && llmAnalysis.medicallyNecessary === false) {

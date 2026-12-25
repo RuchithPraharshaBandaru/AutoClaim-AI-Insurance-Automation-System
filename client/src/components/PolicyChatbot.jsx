@@ -47,6 +47,7 @@ export default function PolicyChatbot({ claimContext }) {
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: res.data.reply || 'Sorry, I couldn\'t process that.',
+        citations: res.data.citations || [],
       }]);
     } catch (err) {
       setMessages(prev => [...prev, {
@@ -182,6 +183,26 @@ export default function PolicyChatbot({ claimContext }) {
                 }}
               >
                 {msg.content}
+                {msg.citations && msg.citations.length > 0 && (
+                  <div style={{ marginTop: '0.5rem', display: 'flex', flexWrap: 'wrap', gap: '0.25rem' }}>
+                    {msg.citations.slice(0, 3).map((c, idx) => (
+                      <span
+                        key={idx}
+                        title={`${c.title} (${c.section})`}
+                        style={{
+                          fontSize: '0.68rem',
+                          padding: '0.12rem 0.45rem',
+                          borderRadius: '999px',
+                          background: 'rgba(20, 184, 166, 0.14)',
+                          color: 'var(--accent-teal-light)',
+                          border: '1px solid rgba(20, 184, 166, 0.3)',
+                        }}
+                      >
+                        {c.clauseNumber}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
 

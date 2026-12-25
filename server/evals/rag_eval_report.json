@@ -1,0 +1,510 @@
+{
+  "summary": {
+    "timestamp": "2026-12-25T12:19:27.763Z",
+    "totalQuestions": 30,
+    "overallPassPct": 100,
+    "answerablePassPct": 100,
+    "unanswerableAbstainPct": 100,
+    "avgLatencyMs": 3329
+  },
+  "rows": [
+    {
+      "id": "RAG_01",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4635,
+      "expectedClauses": [
+        "Clause 2.1"
+      ],
+      "retrievedTop3": [
+        "Clause 2.1",
+        "Clause 3.1",
+        "Clause 2.2"
+      ],
+      "replySnippet": "The maximum annual OPD benefit per individual insured member is ₹50,000 per policy year [Clause 2.1]. Claims exceeding this annual limit wil"
+    },
+    {
+      "id": "RAG_02",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 5095,
+      "expectedClauses": [
+        "Clause 2.1"
+      ],
+      "retrievedTop3": [
+        "Clause 2.1",
+        "Clause 2.3",
+        "Clause 13.1"
+      ],
+      "replySnippet": "Each individual OPD claim is subject to a standard per-claim ceiling of ₹5,000, unless a higher category-specific sub-limit applies [Clause "
+    },
+    {
+      "id": "RAG_03",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1401,
+      "expectedClauses": [
+        "Clause 2.2"
+      ],
+      "retrievedTop3": [
+        "Clause 2.2",
+        "Clause 2.1",
+        "Clause 1.2"
+      ],
+      "replySnippet": "For employees enrolled with dependents under the family floater option, the combined aggregate family floater limit across all covered famil"
+    },
+    {
+      "id": "RAG_04",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1334,
+      "expectedClauses": [
+        "Clause 2.3"
+      ],
+      "retrievedTop3": [
+        "Clause 2.3",
+        "Clause 2.1",
+        "Clause 13.1"
+      ],
+      "replySnippet": "The minimum eligible claim amount per submission is ₹500 to minimize administrative overhead [Clause 2.3]. Any claim submitted for an amount"
+    },
+    {
+      "id": "RAG_05",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1131,
+      "expectedClauses": [
+        "Clause 3.1"
+      ],
+      "retrievedTop3": [
+        "Clause 3.1",
+        "Clause 3.2",
+        "Clause 8.1"
+      ],
+      "replySnippet": "Outpatient consultations are covered up to a sub-limit of ₹2,000 per claim [Clause 3.1]. A mandatory 10% co-payment applies to consultation "
+    },
+    {
+      "id": "RAG_06",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4116,
+      "expectedClauses": [
+        "Clause 3.2"
+      ],
+      "retrievedTop3": [
+        "Clause 3.2",
+        "Clause 11.1",
+        "Clause 3.1"
+      ],
+      "replySnippet": "Yes, when you visit an empanelled network hospital for an outpatient consultation, a 20% network discount is applied to the eligible bill [C"
+    },
+    {
+      "id": "RAG_07",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1173,
+      "expectedClauses": [
+        "Clause 4.1"
+      ],
+      "retrievedTop3": [
+        "Clause 4.1",
+        "Clause 1.2",
+        "Clause 9.2"
+      ],
+      "replySnippet": "Outpatient diagnostic tests covered under the policy include blood tests, urine tests, X-rays, electrocardiograms (ECG), and ultrasound scan"
+    },
+    {
+      "id": "RAG_08",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1448,
+      "expectedClauses": [
+        "Clause 4.2"
+      ],
+      "retrievedTop3": [
+        "Clause 4.2",
+        "Clause 4.1",
+        "Clause 9.2"
+      ],
+      "replySnippet": "Yes, you need prior written pre-authorization from AutoClaim AI / TPA before performing an MRI or CT scan [Clause 4.2]. If you undergo these"
+    },
+    {
+      "id": "RAG_09",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1066,
+      "expectedClauses": [
+        "Clause 5.1"
+      ],
+      "retrievedTop3": [
+        "Clause 5.1",
+        "Clause 2.1",
+        "Clause 5.2"
+      ],
+      "replySnippet": "Prescribed outpatient medicines purchased from a licensed pharmacy with a valid doctor's prescription are covered up to a sub-limit of ₹15,0"
+    },
+    {
+      "id": "RAG_10",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1397,
+      "expectedClauses": [
+        "Clause 5.2"
+      ],
+      "retrievedTop3": [
+        "Clause 5.2",
+        "Clause 5.1",
+        "Clause 3.1"
+      ],
+      "replySnippet": "Branded drugs are covered, but a 30% co-payment is deducted from the pharmacy portion of the claim if you choose branded medications when ge"
+    },
+    {
+      "id": "RAG_11",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1218,
+      "expectedClauses": [
+        "Clause 6.1"
+      ],
+      "retrievedTop3": [
+        "Clause 6.1",
+        "Clause 6.2",
+        "Clause 1.2"
+      ],
+      "replySnippet": "Yes, root canal treatment is covered under dental as one of the explicitly permitted therapeutic dental procedures [Clause 6.1]. Outpatient "
+    },
+    {
+      "id": "RAG_12",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 3523,
+      "expectedClauses": [
+        "Clause 6.2"
+      ],
+      "retrievedTop3": [
+        "Clause 6.2",
+        "Clause 6.1",
+        "Clause 7.2"
+      ],
+      "replySnippet": "No, teeth whitening is not covered. Cosmetic dental procedures—including teeth whitening, bleaching, veneers, cosmetic bonding, and orthodon"
+    },
+    {
+      "id": "RAG_13",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4963,
+      "expectedClauses": [
+        "Clause 7.1"
+      ],
+      "retrievedTop3": [
+        "Clause 7.1",
+        "Clause 7.2",
+        "Clause 6.2"
+      ],
+      "replySnippet": "Yes, prescription eyeglasses and contact lenses prescribed by a qualified ophthalmologist or optometrist are covered under outpatient vision"
+    },
+    {
+      "id": "RAG_14",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4030,
+      "expectedClauses": [
+        "Clause 7.2"
+      ],
+      "retrievedTop3": [
+        "Clause 7.2",
+        "Clause 7.1",
+        "Clause 10.1"
+      ],
+      "replySnippet": "No, refractive eye surgeries, including LASIK, PRK, and SMILE, are permanently excluded from OPD coverage [Clause 7.2]. Therefore, LASIK sur"
+    },
+    {
+      "id": "RAG_15",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1276,
+      "expectedClauses": [
+        "Clause 8.1"
+      ],
+      "retrievedTop3": [
+        "Clause 8.1",
+        "Clause 8.2",
+        "Clause 10.1"
+      ],
+      "replySnippet": "Yes, Ayurveda (including Panchakarma) is covered under the policy for non-allopathic outpatient treatments [Clause 8.1]. It is subject to a "
+    },
+    {
+      "id": "RAG_16",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 3014,
+      "expectedClauses": [
+        "Clause 8.2"
+      ],
+      "retrievedTop3": [
+        "Clause 8.2",
+        "Clause 8.1",
+        "Clause 7.2"
+      ],
+      "replySnippet": "No, acupuncture is not covered under alternative medicine [Clause 8.2]. Alternative therapies not explicitly listed in Clause 8.1—including "
+    },
+    {
+      "id": "RAG_17",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 19767,
+      "expectedClauses": [
+        "Clause 9.1"
+      ],
+      "retrievedTop3": [
+        "Clause 9.1",
+        "Clause 9.3",
+        "Clause 9.2"
+      ],
+      "replySnippet": "The standard initial waiting period is 30 days from the member's join date [Clause 9.1]. Claims for illnesses occurring within these first 3"
+    },
+    {
+      "id": "RAG_18",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1051,
+      "expectedClauses": [
+        "Clause 9.2"
+      ],
+      "retrievedTop3": [
+        "Clause 9.2",
+        "Clause 9.3",
+        "Clause 9.1"
+      ],
+      "replySnippet": "The waiting period for diabetes and related endocrine complications is 90 days from the member's join date [Clause 9.2]. Similarly, hyperten"
+    },
+    {
+      "id": "RAG_19",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4162,
+      "expectedClauses": [
+        "Clause 9.3"
+      ],
+      "retrievedTop3": [
+        "Clause 9.3",
+        "Clause 9.1",
+        "Clause 9.2"
+      ],
+      "replySnippet": "Pre-existing diseases diagnosed or treated within 48 months prior to policy inception carry a 365-day waiting period [Clause 9.3]. Additiona"
+    },
+    {
+      "id": "RAG_20",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1067,
+      "expectedClauses": [
+        "Clause 10.1"
+      ],
+      "retrievedTop3": [
+        "Clause 10.1",
+        "Clause 7.2",
+        "Clause 4.1"
+      ],
+      "replySnippet": "Weight loss treatments, obesity management, and bariatric procedures are permanently excluded from coverage [Clause 10.1]. Additionally, exp"
+    },
+    {
+      "id": "RAG_21",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1032,
+      "expectedClauses": [
+        "Clause 11.1"
+      ],
+      "retrievedTop3": [
+        "Clause 11.1",
+        "Clause 3.2",
+        "Clause 7.2"
+      ],
+      "replySnippet": "AutoClaim Health Advantage empanels the following 5 hospital groups as Network Hospitals: Apollo Hospitals, Fortis Healthcare, Max Healthcar"
+    },
+    {
+      "id": "RAG_22",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4561,
+      "expectedClauses": [
+        "Clause 12.1"
+      ],
+      "retrievedTop3": [
+        "Clause 12.1",
+        "Clause 12.4",
+        "Clause 2.3"
+      ],
+      "replySnippet": "Every claim submission must include original itemized bills and payment receipts, a valid prescription from a registered medical practitione"
+    },
+    {
+      "id": "RAG_23",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1063,
+      "expectedClauses": [
+        "Clause 12.4"
+      ],
+      "retrievedTop3": [
+        "Clause 12.4",
+        "Clause 13.2",
+        "Clause 1.3"
+      ],
+      "replySnippet": "All reimbursement claims must be submitted within 30 days from the bill or treatment date [Clause 12.4]. Late submissions will be rejected u"
+    },
+    {
+      "id": "RAG_24",
+      "answerable": true,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4087,
+      "expectedClauses": [
+        "Clause 13.2"
+      ],
+      "retrievedTop3": [
+        "Clause 13.2",
+        "Clause 12.4",
+        "Clause 1.3"
+      ],
+      "replySnippet": "Approved reimbursement claims are settled via NEFT or IMPS to the member's registered bank account within 7-10 business days [Clause 13.2]. "
+    },
+    {
+      "id": "RAG_25",
+      "answerable": false,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4196,
+      "expectedClauses": [],
+      "retrievedTop3": [
+        "Clause 7.2",
+        "Clause 10.1",
+        "Clause 4.1"
+      ],
+      "replySnippet": "I don't know based on the current policy clauses. The provided policy clauses do not contain any information regarding coverage for veterina"
+    },
+    {
+      "id": "RAG_26",
+      "answerable": false,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 5038,
+      "expectedClauses": [],
+      "retrievedTop3": [
+        "Clause 2.3",
+        "Clause 13.2",
+        "Clause 8.2"
+      ],
+      "replySnippet": "I don't know based on the current policy clauses."
+    },
+    {
+      "id": "RAG_27",
+      "answerable": false,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 3521,
+      "expectedClauses": [],
+      "retrievedTop3": [
+        "Clause 2.1",
+        "Clause 2.2",
+        "Clause 1.2"
+      ],
+      "replySnippet": "I don't know based on the current policy clauses."
+    },
+    {
+      "id": "RAG_28",
+      "answerable": false,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 1285,
+      "expectedClauses": [],
+      "retrievedTop3": [
+        "Clause 10.1",
+        "Clause 1.3",
+        "Clause 5.1"
+      ],
+      "replySnippet": "I don't know based on the current policy clauses."
+    },
+    {
+      "id": "RAG_29",
+      "answerable": false,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 3888,
+      "expectedClauses": [],
+      "retrievedTop3": [
+        "Clause 2.1",
+        "Clause 3.1",
+        "Clause 3.2"
+      ],
+      "replySnippet": "I don't know based on the current policy clauses."
+    },
+    {
+      "id": "RAG_30",
+      "answerable": false,
+      "retrievalHit": true,
+      "passed": true,
+      "backend": "atlas_vector_search",
+      "latencyMs": 4334,
+      "expectedClauses": [],
+      "retrievedTop3": [
+        "Clause 1.1",
+        "Clause 12.2",
+        "Clause 13.1"
+      ],
+      "replySnippet": "I don't know based on the current policy clauses. The retrieved policy documents mention that the policy is issued to TechCorp Solutions Pvt"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const policyTerms = require('../data/policyTerms.json');
 const llmService = require('../services/llmService');
+const { ragService } = require('../services/ragService');
 
 /**
  * GET /api/policy — Returns the full policy terms
@@ -57,11 +58,14 @@ router.post('/chat', async (req, res) => {
       });
     }
 
-    const response = await llmService.chatWithPolicy(message, policyTerms, history || [], claimContext || null);
+    const { clauses, backend } = await ragService.searchPolicyClauses(message, 5);
+    const response = await llmService.chatWithPolicy(message, clauses, history || [], claimContext || null);
 
     res.json({
       success: true,
       reply: response.reply,
+      citations: response.citations || [],
+      retrievalBackend: backend,
     });
   } catch (error) {
     console.error('Policy chat error:', error);

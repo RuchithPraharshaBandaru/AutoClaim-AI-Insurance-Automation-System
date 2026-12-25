@@ -108,3 +108,55 @@ npm run dev
 | Dashboard | `/dashboard` | View aggregated analytics charts and track all submitted claims |
 | Policy | `/policy` | Browse coverage limits, exclusions, and waiting periods |
 
+---
+
+## AI Engineering Upgrades (Evals, Observability, Guardrails, RAG & LangGraph Agent)
+
+### 1. End-to-End Evals (`server/evals/`)
+- **36 Labeled Bills** (`evals/labels.json` & `evals/bills/*.jpeg`): Covers clean, blurry, handwritten-style, tampered, policy exclusions, and prompt-injection bills.
+- Run all evals and save baseline (`evals/baseline.json`):
+  ```bash
+  cd server
+  npm run evals
+  ```
+- Measures per-field extraction accuracy, decision accuracy, latency (ms), token usage, estimated cost per claim, and which Gemini model answered.
+
+### 2. Observability (Langfuse + Per-Claim LLM Trace)
+- Every Gemini call in `services/llmService.js` (`_generateWithFallback`) is wrapped with `services/observability.js`.
+- Logs `claimId`, `traceId`, `model`, `promptTokens`, `completionTokens`, `totalTokens`, `latencyMs`, `costUsd`, `fallbacks`, and errors.
+- Stores `traceId` and `llmMetrics` on each `Claim` in MongoDB so opening any claim in the Dashboard shows every LLM call behind it.
+- Optional Langfuse env vars in `server/.env`:
+  ```env
+  LANGFUSE_PUBLIC_KEY=pk-lf-...
+  LANGFUSE_SECRET_KEY=sk-lf-...
+  LANGFUSE_BASE_URL=https://cloud.langfuse.com
+  ```
+
+### 3. Guardrails (`services/guardrails.js`)
+- **Zod Schema Validation**: Validates structured outputs for document extraction, medical necessity, and fraud analysis. On validation failure, retries once; if still invalid, escalates to `MANUAL_REVIEW`.
+- **Prompt Injection Defense**: Prompts treat document text strictly as untrusted data, and `detectPromptInjection` flags embedded directives (`PROMPT_INJECTION_DETECTED`) so injected bills cannot be auto-approved.
+- **PII Masking**: `maskPII` masks patient names and member IDs in logs and Langfuse traces.
+
+### 4. Real RAG with Clause Citations (`services/ragService.js`)
+- **Comprehensive Policy Document**: `server/data/fullPolicyDocument.md` with 29 numbered clauses (`Clause 1.1` – `Clause 13.2`).
+- **Embeddings & MongoDB Atlas Vector Search**: Clauses are embedded via Gemini (`gemini-embedding-001` / `text-embedding-004`) and stored in the `policyclauses` MongoDB collection. Retrieves top-5 clauses via `$vectorSearch` (index name: `policy_clause_vector_index`), with automatic cosine-similarity fallback if the Atlas vector index is not yet created.
+- **30-Question RAG Eval**:
+  ```bash
+  cd server
+  npm run evals:rag
+  ```
+
+### 5. LangGraph Claims Review Agent & Human-in-the-Loop (`services/claimsReviewAgent.js`)
+- Built with `@langchain/langgraph` (`gather_evidence` -> `recommend` -> pause for human).
+- **3 Bounded Tools** (`MAX_TOOL_CALLS = 5`):
+  1. `search_policy` — retrieves relevant policy clauses via RAG.
+  2. `get_claim_history` — queries prior claims for the member in MongoDB.
+  3. `check_doctor_registration` — validates registration format and checks a **mock state medical council registry** (for demonstration purposes).
+- **Human-in-the-Loop Dashboard**: Flagged `MANUAL_REVIEW` claims show the agent's gathered evidence, recommendation, and **Approve / Reject** buttons that record who decided (`reviewedBy`, `reviewedAt`). The deterministic rule engine remains the final authority on monetary limits.
+- **Agent Eval**:
+  ```bash
+  cd server
+  npm run evals:agent
+  ```
+
+

@@ -1,0 +1,66 @@
+{
+  "summary": {
+    "timestamp": "2026-12-25T12:03:51.938Z",
+    "totalCases": 5,
+    "agreementPct": 80,
+    "allWithinToolBounds": true,
+    "avgLatencyMs": 4850
+  },
+  "rows": [
+    {
+      "id": "AGT_01",
+      "expected": "APPROVE",
+      "actual": "APPROVE",
+      "agreed": true,
+      "toolCalls": 4,
+      "withinToolBound": true,
+      "confidence": 0.95,
+      "latencyMs": 5535,
+      "summary": "Recommend approving the claim of ₹28,000 as the doctor's credentials are fully verified, the member has a clean claim history, and the manual review flag is solely due to the high-value threshold without any underlying policy violations."
+    },
+    {
+      "id": "AGT_02",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "agreed": true,
+      "toolCalls": 4,
+      "withinToolBound": true,
+      "confidence": 1,
+      "latencyMs": 9509,
+      "summary": "Recommend rejecting the claim as cosmetic skin brightening treatments are permanently excluded under Clause 10.1 of the policy."
+    },
+    {
+      "id": "AGT_03",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "agreed": true,
+      "toolCalls": 4,
+      "withinToolBound": true,
+      "confidence": 0.95,
+      "latencyMs": 2099,
+      "summary": "Recommend rejection due to a missing and invalid doctor registration number and unverified document authenticity."
+    },
+    {
+      "id": "AGT_04",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "agreed": true,
+      "toolCalls": 4,
+      "withinToolBound": true,
+      "confidence": 1,
+      "latencyMs": 5111,
+      "summary": "Recommend rejecting claim CLM_AGT_04 due to clear evidence of document and billing amount tampering (itemized total of ₹600 inflated to ₹4,900)."
+    },
+    {
+      "id": "AGT_05",
+      "expected": "APPROVE",
+      "actual": "REJECT",
+      "agreed": false,
+      "toolCalls": 4,
+      "withinToolBound": true,
+      "confidence": 0.95,
+      "latencyMs": 1997,
+      "summary": "Recommend rejecting the claim as the requested amount (₹26,000) heavily exceeds the ₹2,000 OPD consultation sub-limit outlined in Clause 3.1."
+    }
+  ]
+}

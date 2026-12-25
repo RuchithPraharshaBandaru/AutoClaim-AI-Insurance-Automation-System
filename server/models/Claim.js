@@ -122,6 +122,39 @@ const claimSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.Mixed,
     default: null,
   },
+  // Observability & Tracing (Langfuse)
+  traceId: {
+    type: String,
+    default: null,
+  },
+  llmMetrics: {
+    type: [mongoose.Schema.Types.Mixed],
+    default: [],
+  },
+  // LangGraph Claims Review Agent & Human-in-the-Loop
+  agentReview: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null,
+  },
+  humanReview: {
+    decision: {
+      type: String,
+      enum: ['APPROVED', 'REJECTED', null],
+      default: null,
+    },
+    reviewedBy: {
+      type: String,
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    notes: {
+      type: String,
+      default: '',
+    },
+  },
 }, {
   timestamps: true,
 });

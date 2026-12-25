@@ -6,6 +6,9 @@ const Claim = require('../models/Claim');
 const adjudicationEngine = require('../services/adjudicationEngine');
 const documentProcessor = require('../services/documentProcessor');
 const llmService = require('../services/llmService');
+const { observability } = require('../services/observability');
+const { detectPromptInjection, maskPII } = require('../services/guardrails');
+const { runClaimsReviewAgent } = require('../services/claimsReviewAgent');
 const testCases = require('../data/testCases.json');
 
 // Multer config for file uploads
@@ -216,29 +219,62 @@ router.post('/', upload.array('files', 5), async (req, res) => {
       normalized.isDuplicate = duplicateCount > 0;
     }
 
+    // Generate claim ID and observability trace upfront
+    const claimId = `CLM_${uuidv4().slice(0, 8).toUpperCase()}`;
+    const traceId = `tr_${claimId}`;
+    const trace = observability.startTrace({
+      traceId,
+      name: 'claim-adjudication',
+      claimId,
+      metadata: maskPII({ memberId: normalized.memberId, memberName: normalized.memberName }),
+    });
+    const metricsCollector = [];
+    const llmContext = { claimId, traceId, trace, metricsCollector };
+
+    // Guardrail: check submitted text fields for prompt injection
+    const inputInjection = detectPromptInjection(normalized.documents);
+    if (inputInjection.detected) {
+      normalized.promptInjectionDetected = true;
+    }
+
     // Process uploaded files if any
     let fileExtractions = [];
     if (req.files && req.files.length > 0) {
-      fileExtractions = await documentProcessor.processUploadedFiles(req.files);
+      fileExtractions = await documentProcessor.processUploadedFiles(req.files, llmContext);
+      if (fileExtractions.some((e) => e.extracted?.promptInjectionDetected)) {
+        normalized.promptInjectionDetected = true;
+      }
+      if (fileExtractions.some((e) => e.extracted?.isLegible === false)) {
+        normalized.isLegible = false;
+      }
     }
 
     // Pre-adjudicate with basic rules to check for instant rejections
-    // This saves expensive LLM API calls if the claim is already doomed (e.g., missing doctor reg)
     let decision = await adjudicationEngine.adjudicate(normalized, null);
 
     let llmAnalysis = null;
     let fraudAnalysis = null;
 
-    if (decision.decision !== 'REJECTED' && llmService.isAvailable()) {
+    if (decision.decision !== 'REJECTED' && decision.decision !== 'MANUAL_REVIEW' && llmService.isAvailable()) {
       try {
+        const treatmentOrTests = [
+          normalized.documents.prescription.treatment || normalized.documents.prescription.procedures?.join(', '),
+          normalized.documents.prescription.testsPrescribed?.length
+            ? `Diagnostic tests: ${normalized.documents.prescription.testsPrescribed.join(', ')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('; ');
+
         const [medNecessity, context, fraud] = await Promise.all([
           llmService.assessMedicalNecessity(
             normalized.documents.prescription.diagnosis,
-            normalized.documents.prescription.treatment || normalized.documents.prescription.procedures?.join(', '),
-            normalized.documents.prescription.medicinesPrescribed
+            treatmentOrTests,
+            normalized.documents.prescription.medicinesPrescribed,
+            llmContext
           ),
-          llmService.analyzeClaimContext(normalized),
-          llmService.detectFraudAnomalies(normalized),
+          llmService.analyzeClaimContext(normalized, llmContext),
+          llmService.detectFraudAnomalies(normalized, llmContext),
         ]);
         
         // Re-run adjudication engine with LLM insights applied
@@ -251,22 +287,20 @@ router.post('/', upload.array('files', 5), async (req, res) => {
     }
 
     // Merge fraud analysis into decision
-    if (fraudAnalysis && fraudAnalysis.anomaliesDetected) {
+    if (fraudAnalysis && (fraudAnalysis.anomaliesDetected || fraudAnalysis.escalateToManualReview)) {
       decision.fraudAnalysis = fraudAnalysis;
-      fraudAnalysis.anomalies.forEach(a => {
+      (fraudAnalysis.anomalies || []).forEach(a => {
         decision.flags = decision.flags || [];
         decision.flags.push(`🚨 ${a.type}: ${a.description}`);
       });
-      // Only escalate to manual review if the anomalies indicate actual fraud 
-      // (like overpriced items or mismatches), rather than standard cosmetic exclusions.
-      const hasSevereFraud = fraudAnalysis.anomalies.some(a => 
-        ['overpriced', 'mismatch', 'altered'].includes(a.type) || 
+      const hasSevereFraud = fraudAnalysis.escalateToManualReview || (fraudAnalysis.anomalies || []).some(a => 
+        ['overpriced', 'mismatch', 'altered', 'prompt_injection'].includes(a.type) || 
         (a.type === 'suspicious_pattern' && !a.description.toLowerCase().includes('cosmetic'))
       );
 
-      if (fraudAnalysis.riskScore >= 0.7 && decision.decision !== 'REJECTED' && hasSevereFraud) {
+      if ((fraudAnalysis.riskScore >= 0.7 || fraudAnalysis.escalateToManualReview) && decision.decision !== 'REJECTED' && hasSevereFraud) {
         decision.decision = 'MANUAL_REVIEW';
-        decision.notes += ' Escalated due to AI-detected anomalies.';
+        decision.notes += ' Escalated due to AI-detected anomalies or guardrail check.';
         decision.nextSteps = 'Your claim has been flagged for manual review. A claims specialist will review the flagged items and contact you within 2-3 business days.';
         decision.approvedAmount = 0;
       }
@@ -277,8 +311,7 @@ router.post('/', upload.array('files', 5), async (req, res) => {
       decision.confidenceReasoning = llmAnalysis.confidenceReasoning;
     }
 
-    // Generate claim ID
-    const claimId = `CLM_${uuidv4().slice(0, 8).toUpperCase()}`;
+    await observability.flush();
 
     // Save to database
     const claim = new Claim({
@@ -315,6 +348,8 @@ router.post('/', upload.array('files', 5), async (req, res) => {
       llmAnalysis: llmAnalysis || '',
       confidenceReasoning: decision.confidenceReasoning || '',
       fraudAnalysis: decision.fraudAnalysis || null,
+      traceId,
+      llmMetrics: metricsCollector,
     });
 
     await claim.save();
@@ -339,6 +374,8 @@ router.post('/', upload.array('files', 5), async (req, res) => {
         llmAnalysis: claim.llmAnalysis,
         confidenceReasoning: claim.confidenceReasoning,
         fraudAnalysis: claim.fraudAnalysis,
+        traceId: claim.traceId,
+        llmMetrics: claim.llmMetrics,
         createdAt: claim.createdAt,
       },
     });
@@ -493,6 +530,75 @@ router.post('/test/:caseId', async (req, res) => {
     });
   } catch (error) {
     console.error('Test case error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/claims/:id/agent-review — Run LangGraph Claims Review Agent on a claim
+ */
+router.post('/:id/agent-review', async (req, res) => {
+  try {
+    const claim = await Claim.findOne({ claimId: req.params.id });
+    if (!claim) {
+      return res.status(404).json({ success: false, error: 'Claim not found' });
+    }
+
+    const agentReview = await runClaimsReviewAgent(claim.toObject());
+    claim.agentReview = agentReview;
+    await claim.save();
+    await observability.flush();
+
+    res.json({ success: true, agentReview, claim });
+  } catch (error) {
+    console.error('Agent review error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * POST /api/claims/:id/human-review — Human-in-the-loop final Approve / Reject decision
+ */
+router.post('/:id/human-review', async (req, res) => {
+  try {
+    const { decision, reviewedBy, notes = '' } = req.body;
+    if (!['APPROVED', 'REJECTED'].includes(decision)) {
+      return res.status(400).json({ success: false, error: 'Decision must be APPROVED or REJECTED' });
+    }
+    if (!reviewedBy || !reviewedBy.trim()) {
+      return res.status(400).json({ success: false, error: 'Reviewer name is required' });
+    }
+
+    const claim = await Claim.findOne({ claimId: req.params.id });
+    if (!claim) {
+      return res.status(404).json({ success: false, error: 'Claim not found' });
+    }
+
+    claim.humanReview = {
+      decision,
+      reviewedBy: reviewedBy.trim(),
+      reviewedAt: new Date(),
+      notes,
+    };
+    claim.decision = decision;
+
+    if (decision === 'REJECTED') {
+      claim.approvedAmount = 0;
+      claim.nextSteps = `Rejected by ${reviewedBy.trim()} during manual review.`;
+    } else {
+      // Rule engine remains final authority on money: cap at per-claim limit (₹5,000) unless already calculated
+      const policyTerms = require('../data/policyTerms.json');
+      const maxCap = policyTerms.coverage_details.per_claim_limit || 5000;
+      claim.approvedAmount = claim.approvedAmount > 0
+        ? Math.min(claim.approvedAmount, maxCap)
+        : Math.min(claim.claimAmount, maxCap);
+      claim.nextSteps = `Approved by ${reviewedBy.trim()}. Amount ₹${claim.approvedAmount} will be reimbursed within 7-10 business days.`;
+    }
+
+    await claim.save();
+    res.json({ success: true, claim });
+  } catch (error) {
+    console.error('Human review error:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 });
