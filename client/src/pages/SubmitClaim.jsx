@@ -113,19 +113,19 @@ export default function SubmitClaim({ onClaimResult }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem', marginTop: '3rem' }}>
           <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary)' }}>How would you like to submit your claim?</h2>
           <div style={{ display: 'flex', gap: '1.5rem' }}>
-            <button 
-              className="btn btn-primary" 
+            <button
+              className="btn btn-primary"
               style={{ padding: '1rem 2rem', fontSize: '1rem' }}
               onClick={() => setEntryMode('upload')}
             >
               📄 Upload Document (AI Auto-fill)
             </button>
-            <button 
-              className="btn btn-secondary" 
+            <button
+              className="btn btn-secondary"
               style={{ padding: '1rem 2rem', fontSize: '1rem' }}
               onClick={() => setEntryMode('manual')}
             >
-              ✍️ Fill Manually
+              Fill Manually
             </button>
           </div>
 
@@ -153,17 +153,17 @@ export default function SubmitClaim({ onClaimResult }) {
                   transition: 'border-color 0.2s, box-shadow 0.2s',
                 }}>
                   {/* Thumbnail */}
-                  <div 
+                  <div
                     onClick={() => setExpandedBill(i)}
-                    style={{ 
-                      cursor: 'pointer', 
+                    style={{
+                      cursor: 'pointer',
                       position: 'relative',
                       height: '140px',
                       overflow: 'hidden',
                     }}
                   >
-                    <img 
-                      src={bill.src} 
+                    <img
+                      src={bill.src}
                       alt={bill.label}
                       style={{ width: '100%', height: '100%', display: 'block', objectFit: 'cover', objectPosition: 'top' }}
                     />
@@ -223,7 +223,7 @@ export default function SubmitClaim({ onClaimResult }) {
 
           {/* Fullscreen Lightbox Modal */}
           {expandedBill !== null && (
-            <div 
+            <div
               onClick={() => setExpandedBill(null)}
               style={{
                 position: 'fixed',
@@ -298,8 +298,8 @@ export default function SubmitClaim({ onClaimResult }) {
                   </span>
                 )}
               </div>
-              <button 
-                className="btn btn-sm btn-secondary" 
+              <button
+                className="btn btn-sm btn-secondary"
                 onClick={() => {
                   setEntryMode(null);
                   setFiles([]);

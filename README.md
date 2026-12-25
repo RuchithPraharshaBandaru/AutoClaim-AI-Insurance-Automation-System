@@ -121,8 +121,8 @@ npm run dev
   ```
 - Measures per-field extraction accuracy, decision accuracy, latency (ms), token usage, estimated cost per claim, and which Gemini model answered.
 
-### 2. Observability (Langfuse + Per-Claim LLM Trace)
-- Every Gemini call in `services/llmService.js` (`_generateWithFallback`) is wrapped with `services/observability.js`.
+### 2. Observability (Langfuse OTLP + Per-Claim LLM Trace)
+- Every Gemini call in `services/llmService.js` (`_generateWithFallback`) is wrapped with `services/observability.js`, streaming OpenTelemetry spans directly to Langfuse's **OTLP endpoint (`/api/public/otel/v1/traces`)**.
 - Logs `claimId`, `traceId`, `model`, `promptTokens`, `completionTokens`, `totalTokens`, `latencyMs`, `costUsd`, `fallbacks`, and errors.
 - Stores `traceId` and `llmMetrics` on each `Claim` in MongoDB so opening any claim in the Dashboard shows every LLM call behind it.
 - Optional Langfuse env vars in `server/.env`:
@@ -137,9 +137,9 @@ npm run dev
 - **Prompt Injection Defense**: Prompts treat document text strictly as untrusted data, and `detectPromptInjection` flags embedded directives (`PROMPT_INJECTION_DETECTED`) so injected bills cannot be auto-approved.
 - **PII Masking**: `maskPII` masks patient names and member IDs in logs and Langfuse traces.
 
-### 4. Real RAG with Clause Citations (`services/ragService.js`)
+### 4. Real RAG with Citations (`services/ragService.js`)
 - **Comprehensive Policy Document**: `server/data/fullPolicyDocument.md` with 29 numbered clauses (`Clause 1.1` – `Clause 13.2`).
-- **Embeddings & MongoDB Atlas Vector Search**: Clauses are embedded via Gemini (`gemini-embedding-001` / `text-embedding-004`) and stored in the `policyclauses` MongoDB collection. Retrieves top-5 clauses via `$vectorSearch` (index name: `policy_clause_vector_index`), with automatic cosine-similarity fallback if the Atlas vector index is not yet created.
+- **Embeddings & MongoDB Atlas Vector Search**: Clauses are embedded via `gemini-embedding-001` (3072 dimensions) and stored in the `policyclauses` MongoDB collection. Retrieves top-5 clauses via `$vectorSearch` (`policy_clause_vector_index`, cosine similarity), with automatic in-memory cosine fallback if the Atlas vector index is unavailable.
 - **30-Question RAG Eval**:
   ```bash
   cd server

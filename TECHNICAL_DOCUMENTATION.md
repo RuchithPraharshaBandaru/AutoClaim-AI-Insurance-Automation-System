@@ -9,11 +9,14 @@ This document serves as the comprehensive technical reference for the AutoClaim 
 The system was designed as a hybrid **Deterministic Rules + Generative AI** pipeline. 
 
 ### Why this approach?
-Insurance adjudication requires absolute mathematical precision for limits, copays, and exclusions, but requires "fuzzy" human-like reasoning to read messy handwritten prescriptions and evaluate clinical nuances (like whether Vitamin C is medically necessary for a fractured arm). 
+Insurance adjudication requires absolute mathematical precision for limits, copays, and exclusions, while document extraction, clinical justification, and policy Q&A require LLM reasoning.
 
-To balance these needs, I built a two-stage pipeline:
-1. **The Fast Deterministic Engine**: A highly optimized Node.js rules engine that instantly evaluates hard limits (e.g., ₹5000 per claim) and explicit exclusions (e.g., cosmetic surgery). It acts as a gatekeeper.
-2. **The LLM Clinical Analyst**: Powered by Google's Gemini Flash 2.0. If the claim passes the mathematical gatekeeper, the LLM steps in to read the physical documents, detect invoice tampering, and assess the clinical justification of the prescribed medicines.
+To balance these needs, AutoClaim AI combines:
+1. **Deterministic Rules Engine (`adjudicationEngine.js`)**: Evaluates hard limits (e.g., ₹5,000 per claim, ₹2,000 consultation sub-limit, overpriced `consultation_fee > ₹3,000`), waiting periods, and explicit exclusions. It remains the final authority on monetary amounts.
+2. **Guarded Gemini LLM Pipeline (`llmService.js` + `guardrails.js`)**: Rotates across fallback Gemini models on quota/rate-limit errors, validates JSON outputs with **Zod schemas** (retrying on failure, then escalating to `MANUAL_REVIEW`), masks PII, and blocks prompt injections hidden in documents.
+3. **Atlas Vector Search RAG (`ragService.js`)**: Embeds the numbered policy clauses (`fullPolicyDocument.md`) using `gemini-embedding-001` into MongoDB Atlas (`policy_clause_vector_index`) and answers questions strictly from the retrieved clauses with citations.
+4. **LangGraph Claims Review Agent (`claimsReviewAgent.js`)**: Investigates `MANUAL_REVIEW` claims using 3 bounded tools (`search_policy`, `get_claim_history`, `check_doctor_registration`) and pauses for human Approve/Reject decisions on the Dashboard.
+5. **Observability (`observability.js`) & Evals (`server/evals/`)**: Streams OpenTelemetry spans to Langfuse (`/api/public/otel/v1/traces`), persists per-claim `llmMetrics` in MongoDB, and benchmarks accuracy, latency, and cost.
 
 ### Performance Optimization (Short-Circuiting)
 To minimize latency and API costs, the system uses **Pre-Adjudication Short-Circuiting**. The Express router runs the cheap, deterministic rules engine *first*. If a claim is fundamentally invalid (e.g., missing a doctor's registration number), the system instantly aborts and rejects the claim without ever waking up the heavy LLM.
@@ -45,15 +48,20 @@ graph TD
         
         subgraph Services
             DocProc[Document Processor]
-            LLM[Gemini Vision & LLM Service]
+            LLM[Gemini Service + Model Fallback]
+            Guard[Zod & Injection Guardrails]
+            Obs[Langfuse OTLP Observability]
+            RAG[Atlas Vector Search RAG]
+            Agent[LangGraph Review Agent]
             Engine[Adjudication Rules Engine]
         end
         
-        Data[(Local JSON Mock DB)]
+        DB[(MongoDB Atlas + Vector Index)]
     end
     
     %% External Services
     GoogleAI{{Google Gemini API}}
+    Langfuse{{Langfuse Cloud OTLP}}
 
     %% Flow - Document Extraction
     User -->|Uploads Document| DocUpload
@@ -61,27 +69,41 @@ graph TD
     Router --> DocProc
     DocProc -->|Image/PDF| LLM
     LLM <-->|Vision API| GoogleAI
-    LLM -->|Extracted JSON| Router
+    LLM --> Guard
+    LLM --> Obs
+    Obs -->|OTLP Traces| Langfuse
+    Guard -->|Validated JSON| Router
     Router -->|Auto-fills| Form
     
     %% Flow - Claim Submission
     User -->|Submits| Form
     Form -->|Claim Payload| Router
     Router -->|1. Fast Rules Check| Engine
-    Engine -->|Reads Limits| Data
+    Engine -->|Persists Claims| DB
     
     Router -->|2. Medical Necessity & Fraud| LLM
     LLM <-->|Text API| GoogleAI
     
     Router -->|3. Final Adjudication| Engine
-    Engine -->|Decision JSON| Router
+    Engine -->|Decision JSON + Metrics| Router
     Router -->|Response JSON| UI
     UI -->|Displays Result| User
+
+    %% Flow - Agent Review & Human-in-the-Loop
+    User -->|Triggers Review| Analytics
+    Analytics -->|POST /agent-review| Router
+    Router --> Agent
+    Agent -->|Tools| RAG
+    Agent -->|History| DB
+    Agent -->|Recommendation| Analytics
+    User -->|Approve / Reject| Analytics
 
     %% Flow - Chatbot
     User -->|Asks Questions| Chatbot
     Chatbot -->|Message + Latest Claim Context| Router
-    Router -->|RAG Context & Claim Context| LLM
+    Router -->|Top-5 Clauses| RAG
+    RAG <-->|"$vectorSearch (3072d)"| DB
+    RAG -->|Cited Clauses| LLM
 ```
 
 ---
@@ -167,23 +189,25 @@ Executes the engine against one of the pre-configured mock scenarios.
 - **Response**: Comparison between `expectedResult` and `actualResult`.
 
 ### 4. Policy Chatbot (`POST /policy/chat`)
-Engages in a natural-language conversation about policy details, powered by Gemini RAG.
-- **Payload**: JSON object containing `messages` array and an optional `claimContext` object (the result of the user's latest claim submission).
-- **Response**: The AI's markdown-formatted reply, contextually aware of why a claim was rejected or flagged if `claimContext` is provided.
+Engages in a natural-language conversation about policy details using MongoDB Atlas Vector Search RAG.
+- **Payload**: JSON object containing `message`, `history` (last 6 messages), and an optional `claimContext` object.
+- **Response**: Grounded reply with `[Clause X.Y]` citations, `citations` metadata array, and `retrievalBackend` (`atlas_vector_search` or `cosine_fallback`).
 
-### 5. Get Policy Rules (`GET /policy/rules`)
-Fetches the current policy rules and limits for display on the frontend.
+### 5. Claims List & Detail (`GET /claims`, `GET /claims/:id`)
+Fetches paginated claims (with optional `?status=` filter) or a single claim including `traceId`, `llmMetrics`, `agentReview`, and `humanReview`.
 
-### 6. Get Test Cases (`GET /test-cases`)
-Returns the list of 10 test cases to populate the frontend dashboard.
+### 6. LangGraph Agent & Human Review (`POST /claims/:id/agent-review`, `POST /claims/:id/human-review`)
+- `POST /claims/:id/agent-review`: Runs the LangGraph workflow (`gather_evidence` → `recommend`, max 5 tool calls) on a flagged claim and stores `agentReview`.
+- `POST /claims/:id/human-review`: Records the human reviewer's final `APPROVED` or `REJECTED` decision (`reviewedBy`, `reviewedAt`, `notes`) while enforcing rule-engine monetary caps.
+
+### 7. Policy & Health (`GET /policy`, `GET /policy/coverage`, `GET /policy/exclusions`, `GET /health`, `GET /test-cases`)
+Returns policy terms, coverage limits, exclusions, server/DB/LLM health status (used by the frontend startup connection screen), and pre-configured test cases.
 
 ---
 
 ## 5. List of Assumptions
 
-Given the scope of the MVP and the absence of a live relational database, the system operates under the following key assumptions:
-
-1. **The React Form Acts as the "Database"**: Since there is no SQL database to store member data, the system treats the React form inputs as the absolute source of truth. If a user uploads a prescription but the `Member Name` field is blank, the system assumes the user does not exist and throws `MEMBER_NOT_COVERED`.
-2. **Generative AI Consistency**: The document processor relies on Google's Gemini API. We assume the API will return JSON in a structured format. Heavy fallback logic exists to coerce the text if the LLM drops the schema wrapper, but there is still an assumption of formatting adherence.
-3. **Date Parsing**: The backend assumes that treatment dates are passed in standard ISO or `YYYY-MM-DD` formats. It calculates time differences assuming UTC or local server time offsets will not create edge-case off-by-one errors.
-4. **Deterministic Limits Override Contextual Decisions**: Hard mathematical limits cannot be exceeded. If a highly-necessary medical procedure costs ₹8000 but the per-claim limit is ₹5000, the system aggressively truncates or rejects the claim regardless of the LLM's medical necessity validation.
+1. **Member Records & React Form**: Member profile inputs (`memberId`, `memberName`, `memberJoinDate`) come from the submitted payload/form, while prior claim history and duplicates are queried from MongoDB `Claim` records.
+2. **Mock Doctor Registry**: `check_doctor_registration` in `claimsReviewAgent.js` validates registration numbers against standard/AYUSH regex patterns and a mock state medical council registry for demonstration.
+3. **Date Parsing**: Treatment and bill dates are expected in ISO / `YYYY-MM-DD` format.
+4. **Deterministic Limits Override Contextual Decisions**: Hard mathematical limits cannot be exceeded; even when a human or LLM recommends approval, the rule engine enforces per-claim and category sub-limits.

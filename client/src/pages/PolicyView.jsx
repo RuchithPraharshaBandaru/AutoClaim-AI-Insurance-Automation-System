@@ -73,7 +73,7 @@ export default function PolicyView() {
       <div className="policy-grid">
         {/* Consultation */}
         <div className="policy-card">
-          <div className="policy-card-title">🩺 Consultation Fees</div>
+          <div className="policy-card-title"> Consultation Fees</div>
           <div className="policy-card-value">₹{cov.consultation_fees?.sub_limit?.toLocaleString()}</div>
           <ul className="policy-list" style={{ marginTop: '0.5rem' }}>
             <li>Co-pay: {cov.consultation_fees?.copay_percentage}%</li>
