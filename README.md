@@ -113,7 +113,7 @@ npm run dev
 ## AI Engineering Upgrades (Evals, Observability, Guardrails, RAG & LangGraph Agent)
 
 ### 1. End-to-End Evals (`server/evals/`)
-- **36 Labeled Bills** (`evals/labels.json` & `evals/bills/*.jpeg`): Covers clean, blurry, handwritten-style, tampered, policy exclusions, and prompt-injection bills.
+- **Labeled Bills Dataset** (`evals/labels.json` & `evals/bills/*.jpeg`): Covers clean, blurry, handwritten-style, tampered, policy exclusions, and prompt-injection bills.
 - Run all evals and save baseline (`evals/baseline.json`):
   ```bash
   cd server
@@ -138,9 +138,9 @@ npm run dev
 - **PII Masking**: `maskPII` masks patient names and member IDs in logs and Langfuse traces.
 
 ### 4. Real RAG with Citations (`services/ragService.js`)
-- **Comprehensive Policy Document**: `server/data/fullPolicyDocument.md` with 29 numbered clauses (`Clause 1.1` – `Clause 13.2`).
-- **Embeddings & MongoDB Atlas Vector Search**: Clauses are embedded via `gemini-embedding-001` (3072 dimensions) and stored in the `policyclauses` MongoDB collection. Retrieves top-5 clauses via `$vectorSearch` (`policy_clause_vector_index`, cosine similarity), with automatic in-memory cosine fallback if the Atlas vector index is unavailable.
-- **30-Question RAG Eval**:
+- **Comprehensive Policy Document**: `server/data/fullPolicyDocument.md` with numbered clauses (`Clause 1.1` – `Clause 13.2`).
+- **Embeddings & MongoDB Atlas Vector Search**: Clauses are embedded via `gemini-embedding-001` and stored in the `policyclauses` MongoDB collection. Retrieves relevant clauses via `$vectorSearch` (`policy_clause_vector_index`, cosine similarity), with automatic in-memory cosine fallback if the Atlas vector index is unavailable.
+- **RAG Eval**:
   ```bash
   cd server
   npm run evals:rag
@@ -148,7 +148,7 @@ npm run dev
 
 ### 5. LangGraph Claims Review Agent & Human-in-the-Loop (`services/claimsReviewAgent.js`)
 - Built with `@langchain/langgraph` (`gather_evidence` -> `recommend` -> pause for human).
-- **3 Bounded Tools** (`MAX_TOOL_CALLS = 5`):
+- **Bounded Investigation Tools** (`MAX_TOOL_CALLS`):
   1. `search_policy` — retrieves relevant policy clauses via RAG.
   2. `get_claim_history` — queries prior claims for the member in MongoDB.
   3. `check_doctor_registration` — validates registration format and checks a **mock state medical council registry** (for demonstration purposes).
