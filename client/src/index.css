@@ -5,53 +5,53 @@
    ═══════════════════════════════════════════════ */
 
 :root {
-  /* Colors — Deep navy + teal accent palette */
-  --bg-primary: #0a0e1a;
-  --bg-secondary: #111827;
-  --bg-tertiary: #1a2236;
-  --bg-card: rgba(17, 24, 39, 0.7);
-  --bg-card-hover: rgba(26, 34, 54, 0.9);
-  --bg-glass: rgba(17, 24, 39, 0.5);
+  /* Restrained Neutral + Single Intentional Accent */
+  --bg-primary: #09090b;
+  --bg-secondary: #121215;
+  --bg-tertiary: #1c1c21;
+  --bg-card: #121215;
+  --bg-card-hover: #18181c;
+  --bg-glass: #121215;
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
 
-  --accent-teal: #14b8a6;
+  --accent-teal: #0d9488;
   --accent-teal-light: #2dd4bf;
-  --accent-teal-dark: #0d9488;
+  --accent-teal-dark: #0f766e;
   --accent-emerald: #10b981;
 
-  --status-approved: #10b981;
-  --status-approved-bg: rgba(16, 185, 129, 0.12);
-  --status-rejected: #ef4444;
-  --status-rejected-bg: rgba(239, 68, 68, 0.12);
-  --status-partial: #f59e0b;
-  --status-partial-bg: rgba(245, 158, 11, 0.12);
-  --status-review: #8b5cf6;
-  --status-review-bg: rgba(139, 92, 246, 0.12);
-  --status-pending: #64748b;
-  --status-pending-bg: rgba(100, 116, 139, 0.12);
+  --status-approved: #16a34a;
+  --status-approved-bg: rgba(22, 163, 74, 0.12);
+  --status-rejected: #dc2626;
+  --status-rejected-bg: rgba(220, 38, 38, 0.12);
+  --status-partial: #d97706;
+  --status-partial-bg: rgba(217, 119, 6, 0.12);
+  --status-review: #94a3b8;
+  --status-review-bg: rgba(148, 163, 184, 0.12);
+  --status-pending: #71717a;
+  --status-pending-bg: rgba(113, 113, 122, 0.12);
 
-  --border-color: rgba(148, 163, 184, 0.1);
-  --border-hover: rgba(20, 184, 166, 0.3);
+  --border-color: #27272a;
+  --border-hover: #3f3f46;
 
-  --gradient-primary: linear-gradient(135deg, #14b8a6, #0d9488);
-  --gradient-hero: linear-gradient(135deg, #0a0e1a 0%, #111827 50%, #0d1b2a 100%);
-  --gradient-card: linear-gradient(135deg, rgba(17, 24, 39, 0.8), rgba(26, 34, 54, 0.6));
+  --gradient-primary: #0d9488;
+  --gradient-hero: #09090b;
+  --gradient-card: #121215;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 20px rgba(20, 184, 166, 0.15);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 2px 8px rgba(0, 0, 0, 0.35);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: all 0.18s ease;
 }
 
 /* ═══════════════════════════════════════════════
@@ -122,10 +122,7 @@ a:hover {
 
 .app-wrapper {
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 20% 20%, rgba(20, 184, 166, 0.05) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.04) 0%, transparent 50%),
-    var(--bg-primary);
+  background: var(--bg-primary);
 }
 
 /* ═══════════════════════════════════════════════
@@ -140,8 +137,7 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 2rem;
-  background: rgba(10, 14, 26, 0.85);
-  backdrop-filter: blur(20px);
+  background: var(--bg-primary);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -228,10 +224,7 @@ a:hover {
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  background: linear-gradient(135deg, var(--text-primary), var(--accent-teal-light));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-primary);
 }
 
 .page-description {
@@ -245,8 +238,7 @@ a:hover {
    ═══════════════════════════════════════════════ */
 
 .card {
-  background: var(--gradient-card);
-  backdrop-filter: blur(12px);
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 1.5rem;

@@ -86,10 +86,10 @@ export default function PolicyChatbot({ claimContext }) {
           width: '56px',
           height: '56px',
           borderRadius: '50%',
-          background: 'linear-gradient(135deg, #14b8a6, #0d9488)',
-          border: 'none',
+          background: 'var(--accent-teal)',
+          border: '1px solid var(--border-hover)',
           cursor: 'pointer',
-          boxShadow: '0 4px 20px rgba(20, 184, 166, 0.4)',
+          boxShadow: 'var(--shadow-md)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -126,7 +126,7 @@ export default function PolicyChatbot({ claimContext }) {
           {/* Header */}
           <div style={{
             padding: '1rem 1.25rem',
-            background: 'linear-gradient(135deg, rgba(20,184,166,0.15), rgba(13,148,136,0.1))',
+            background: 'var(--bg-tertiary)',
             borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
@@ -173,7 +173,7 @@ export default function PolicyChatbot({ claimContext }) {
                     ? '12px 12px 4px 12px'
                     : '12px 12px 12px 4px',
                   background: msg.role === 'user'
-                    ? 'linear-gradient(135deg, #14b8a6, #0d9488)'
+                    ? 'var(--accent-teal)'
                     : 'var(--bg-tertiary)',
                   color: msg.role === 'user' ? 'white' : 'var(--text-primary)',
                   fontSize: '0.85rem',
