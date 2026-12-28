@@ -3,6 +3,7 @@ const router = express.Router();
 const policyTerms = require('../data/policyTerms.json');
 const llmService = require('../services/llmService');
 const { ragService } = require('../services/ragService');
+const Claim = require('../models/Claim');
 
 /**
  * GET /api/policy — Returns the full policy terms
@@ -58,14 +59,61 @@ router.post('/chat', async (req, res) => {
       });
     }
 
-    const { clauses, backend } = await ragService.searchPolicyClauses(message, 5);
-    const response = await llmService.chatWithPolicy(message, clauses, history || [], claimContext || null);
+    // 1. Resolve claim context: explicit CLM_ ID in message -> passed claimContext -> latest DB claim
+    let effectiveClaim = claimContext || null;
+    const claimIdMatch = message.match(/CLM_[A-Z0-9_]+/i);
+    if (claimIdMatch) {
+      try {
+        const found = await Claim.findOne({ claimId: claimIdMatch[0].toUpperCase() }).lean();
+        if (found) effectiveClaim = found;
+      } catch (_) {}
+    } else if (!effectiveClaim) {
+      try {
+        const latest = await Claim.findOne().sort({ createdAt: -1 }).lean();
+        if (latest) effectiveClaim = latest;
+      } catch (_) {}
+    }
+
+    // 2. If user asks about their claim, enrich the RAG query with rejection/flag/diagnosis context
+    const asksAboutClaim =
+      !!claimIdMatch ||
+      /\b(my claim|this claim|latest claim|last claim|rejected|rejection|flagged|approved|partial|manual review|deduct|deduction)\b/i.test(message);
+
+    const ragQuery =
+      asksAboutClaim && effectiveClaim
+        ? `${message} ${(effectiveClaim.rejectionReasons || []).join(' ')} ${(effectiveClaim.flags || []).join(' ')} ${(effectiveClaim.rejectedItems || []).join(' ')} ${effectiveClaim.documents?.prescription?.diagnosis || ''}`.trim()
+        : message;
+
+    // 3. Rewrite follow-ups / decompose multi-part questions into 1-3 queries
+    const searchQueries = await llmService.planPolicyQueries(message, history || [], ragQuery);
+
+    // 4. Retrieve in parallel and deduplicate clauses by clauseNumber
+    const searchResults = await Promise.all(
+      searchQueries.map((q) => ragService.searchPolicyClauses(q, searchQueries.length > 1 ? 4 : 5))
+    );
+
+    const backend = searchResults[0]?.backend || 'atlas_vector_search';
+    const clauseMap = new Map();
+    for (const resItem of searchResults) {
+      for (const c of resItem.clauses || []) {
+        const prev = clauseMap.get(c.clauseNumber);
+        if (!prev || (c.score || 0) > (prev.score || 0)) {
+          clauseMap.set(c.clauseNumber, c);
+        }
+      }
+    }
+    const clauses = Array.from(clauseMap.values())
+      .sort((a, b) => (b.score || 0) - (a.score || 0))
+      .slice(0, 6);
+
+    const response = await llmService.chatWithPolicy(message, clauses, history || [], effectiveClaim);
 
     res.json({
       success: true,
       reply: response.reply,
       citations: response.citations || [],
       retrievalBackend: backend,
+      queriesUsed: searchQueries,
     });
   } catch (error) {
     console.error('Policy chat error:', error);

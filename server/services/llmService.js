@@ -572,6 +572,54 @@ Keep it concise and professional.`;
   }
 
   /**
+   * Lightweight query rewriter / decomposer for follow-up or multi-part policy questions.
+   * Returns 1-3 focused search queries; falls back to [rawQuery] on error.
+   */
+  async planPolicyQueries(userMessage, conversationHistory = [], rawQuery = null) {
+    const fallback = [rawQuery || userMessage];
+    this._initialize();
+    if (!this.model) return fallback;
+
+    const hasHistory = Array.isArray(conversationHistory) && conversationHistory.length > 0;
+    const looksMultiPart = /\b(and|also|both|compare|vs|versus|or)\b|[,;?].*\?/i.test(userMessage) || userMessage.split(/\s+/).length > 14;
+    if (!hasHistory && !looksMultiPart) {
+      return fallback;
+    }
+
+    try {
+      const historyText = hasHistory
+        ? conversationHistory.slice(-4).map((m) => `${m.role}: ${m.content}`).join('\n')
+        : 'None';
+
+      const prompt = `Rewrite the user's policy question into 1 to 3 short, standalone search queries for a health insurance policy vector database.
+- Resolve pronouns (e.g. "what about...", "does it...") using the conversation history.
+- If the question asks about multiple topics (e.g. dental AND network discount), split into separate search queries.
+- Return ONLY a JSON array of strings, e.g. ["query 1", "query 2"].
+
+History:
+${historyText}
+
+User Question: ${userMessage}`;
+
+      const gen = await this._generateWithFallback(prompt, null, {
+        operation: 'planPolicyQueries',
+        inputSummary: userMessage.slice(0, 160),
+      });
+
+      const match = gen.text.match(/\[[\s\S]*\]/);
+      if (match) {
+        const parsed = JSON.parse(match[0]);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.filter((q) => typeof q === 'string' && q.trim()).slice(0, 3);
+        }
+      }
+    } catch (err) {
+      // Fall back silently to rawQuery
+    }
+    return fallback;
+  }
+
+  /**
    * RAG-powered Policy Assistant — answers strictly from retrieved clauses with citations.
    */
   async chatWithPolicy(userMessage, policyContextOrClauses, conversationHistory = [], claimContext = null, context = {}) {
