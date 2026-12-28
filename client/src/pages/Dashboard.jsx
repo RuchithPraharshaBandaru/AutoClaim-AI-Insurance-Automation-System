@@ -289,8 +289,8 @@ export default function Dashboard() {
                       ))}
                     </Pie>
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: 'none', borderRadius: '8px' }}
-                      itemStyle={{ color: 'white' }}
+                      contentStyle={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
+                      itemStyle={{ color: 'var(--text-primary)' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -309,8 +309,8 @@ export default function Dashboard() {
                   <XAxis type="number" hide />
                   <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} />
                   <Tooltip 
-                    contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
-                    cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                    contentStyle={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
+                    cursor={{ fill: 'rgba(56, 189, 122, 0.08)' }}
                   />
                   <Bar dataKey="count" fill="var(--accent-teal)" radius={[0, 4, 4, 0]} barSize={20} />
                 </BarChart>

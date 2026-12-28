@@ -102,7 +102,7 @@ export default function SubmitClaim({ onClaimResult, resetSignal = 0 }) {
 
   return (
     <div className="page">
-      <div className="page-header">
+      <div className="page-header" style={{ textAlign: 'center' }}>
         <h1 className="page-title">Submit OPD Claim</h1>
         <p className="page-description">
           Upload your medical documents and let AI fill the form, or enter details manually.
