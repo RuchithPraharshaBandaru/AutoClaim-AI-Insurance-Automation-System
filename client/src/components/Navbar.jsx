@@ -1,15 +1,15 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 
 export default function Navbar() {
   return (
     <nav className="navbar">
-      <div className="navbar-brand">
+      <Link to="/" className="navbar-brand" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="navbar-logo">A</div>
         <div>
           <div className="navbar-title">AutoClaim AI</div>
           <div className="navbar-subtitle">OPD Adjudication Engine</div>
         </div>
-      </div>
+      </Link>
       <div className="navbar-links">
         <NavLink
           to="/"
