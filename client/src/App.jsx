@@ -13,6 +13,7 @@ function App() {
   const [lastClaimResult, setLastClaimResult] = useState(null);
   const [backendReady, setBackendReady] = useState(false);
   const [attempts, setAttempts] = useState(1);
+  const [homeResetKey, setHomeResetKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,9 +92,9 @@ function App() {
   return (
     <BrowserRouter>
       <div className="app-wrapper">
-        <Navbar />
+        <Navbar onLogoClick={() => setHomeResetKey((k) => k + 1)} />
         <Routes>
-          <Route path="/" element={<SubmitClaim onClaimResult={setLastClaimResult} />} />
+          <Route path="/" element={<SubmitClaim onClaimResult={setLastClaimResult} resetSignal={homeResetKey} />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/policy" element={<PolicyView />} />
         </Routes>

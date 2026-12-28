@@ -6,7 +6,7 @@ import DocumentUpload from '../components/DocumentUpload';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-export default function SubmitClaim({ onClaimResult }) {
+export default function SubmitClaim({ onClaimResult, resetSignal = 0 }) {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const resultRef = useRef(null);
@@ -25,6 +25,23 @@ export default function SubmitClaim({ onClaimResult }) {
   const [extractionWarnings, setExtractionWarnings] = useState([]);
   const [entryMode, setEntryMode] = useState(null);
   const [expandedBill, setExpandedBill] = useState(null);
+
+  const resetClaimFlow = (nextMode = null) => {
+    setEntryMode(nextMode);
+    setFiles([]);
+    setPrefillData(null);
+    setResult(null);
+    setError('');
+    setExtractionMessage('');
+    setExtractionWarnings([]);
+  };
+
+  // Reset to starting screen when top-left logo is clicked
+  useEffect(() => {
+    if (resetSignal > 0) {
+      resetClaimFlow(null);
+    }
+  }, [resetSignal]);
 
 
 
@@ -385,6 +402,20 @@ export default function SubmitClaim({ onClaimResult }) {
           {/* Result */}
           {result && (
             <div className="fade-in" ref={resultRef} style={{ scrollMarginTop: '100px' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem' }}>
+                <button
+                  className="btn btn-primary btn-sm"
+                  onClick={() => resetClaimFlow('upload')}
+                >
+                  + New Document
+                </button>
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => resetClaimFlow(null)}
+                >
+                  Start Over
+                </button>
+              </div>
               <ClaimResult result={result} />
             </div>
           )}

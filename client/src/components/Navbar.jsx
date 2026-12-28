@@ -1,9 +1,14 @@
 import { NavLink, Link } from 'react-router-dom';
 
-export default function Navbar() {
+export default function Navbar({ onLogoClick }) {
   return (
     <nav className="navbar">
-      <Link to="/" className="navbar-brand" style={{ textDecoration: 'none', color: 'inherit' }}>
+      <Link
+        to="/"
+        onClick={() => onLogoClick?.()}
+        className="navbar-brand"
+        style={{ textDecoration: 'none', color: 'inherit' }}
+      >
         <div className="navbar-logo">A</div>
         <div>
           <div className="navbar-title">AutoClaim AI</div>
